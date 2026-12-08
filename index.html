@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>호외를 찾아라 — 프로토타입</title>
-<meta name="claude:search" content="호외를 찾아라는 블록형 3D 광장 마을을 돌아다니며 주민들이 내는 미니게임을 깨고 찢어진 신문 조각을 모으는 웹 게임 프로토타입입니다. 소문과 제보를 듣고 헤드라인을 추리한 뒤 조각 퍼즐을 맞추면 가상의 샘플 신문 1면이 공개됩니다. 쿼터뷰 화면이며 키보드와 모바일 터치로 플레이합니다.">
+<title>호외를 찾아라</title>
+<meta name="claude:search" content="호외를 찾아라는 블록형 3D 광장 마을을 돌아다니며 주민들이 내는 미니게임을 깨고 찢어진 신문 조각을 모으는 웹 게임입니다. 소문과 제보를 듣고 헤드라인을 추리한 뒤 조각 퍼즐을 맞추면 가상의 샘플 신문 1면이 공개됩니다. 쿼터뷰 화면이며 키보드와 모바일 터치로 플레이합니다.">
 <style>
   :root { --navy:#0b2a5b; --ink:#1b1d22; --paper:#fbf8f1; --accent:#f5c542;
           --sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
@@ -85,7 +85,6 @@
   .rt { width:100%; border-collapse:collapse; font-size:13.5px; }
   .rt th { text-align:left; font-size:12px; color:#5a6072; font-weight:700; padding:6px 8px; border-bottom:2px solid #eceef3; }
   .rt td { padding:7px 8px; border-bottom:1px solid #eceef3; }
-  #recOv h3 { font-size:15px; margin:18px 0 4px; }
   .holes { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .hole { height:88px; border:0; border-radius:14px; background:#7a5230; position:relative; overflow:hidden; cursor:pointer; box-shadow:inset 0 -18px 0 #5b3d24; touch-action:manipulation; }
   .hole i { position:absolute; left:50%; bottom:-74px; width:58px; height:62px; margin-left:-29px; border-radius:28px 28px 8px 8px; transition:bottom .09s; font-style:normal; font-size:40px; line-height:62px; text-align:center; }
@@ -207,14 +206,12 @@
 <div id="dlg"><span class="who"></span><div class="txt"></div><div class="next">E / Space / 클릭 ▶</div></div>
 
 <div class="overlay show" id="start"><div class="panel">
-  <span class="tag">인터랙티브 뉴스 게임 · 프로토타입</span>
   <h1>호외를 찾아라</h1>
   <p class="desc">바람에 찢겨 흩어진 오늘자 1면.<br>조각을 되찾고, 소문 속에서 진짜 뉴스를 가려내세요.</p>
   <div id="loading"><div class="lbar"><i></i></div><span>광장을 불러오는 중…</span></div>
   <div id="menu" hidden>
     <button class="btn big" id="btnStart">시작하기</button>
-    <div class="two"><button class="btn ghost" id="btnRec">내 기록</button><button class="btn ghost" id="btnHow">게임 방법</button></div>
-    <div id="bestLine"></div>
+    <button class="btn ghost" id="btnHow">게임 방법</button>
   </div>
 </div></div>
 
@@ -277,11 +274,6 @@
 
 <div id="joy"><i></i></div>
 
-<div class="overlay" id="recOv"><div class="panel">
-  <h2>내 기록</h2>
-  <div id="recBody"></div>
-  <div class="row"><button class="btn ghost" id="btnRecClear">기록 지우기</button><button class="btn" data-close>닫기</button></div>
-</div></div>
 
 <script src="three.min.js"></script>
 <script>
@@ -292,32 +284,32 @@
 const STORY = {
   masthead: '한국경제',
   kicker: '골목경제 리포트',
-  headline: '‘반값 점심 거리’ 석 달… 한빛시 골목상권 매출 40% 뛰었다',
+  headline: '‘반값 점심 거리’ 석 달… 한경시 골목상권 매출 40% 뛰었다',
   sub: '구청이 점심값 절반 지원하자 직장인·학생 발길 이어져… 인근 지자체도 도입 검토',
   body: [
-    '한빛시 중앙광장 일대 골목상권이 되살아나고 있다. 구청이 지난 9월 시작한 ‘반값 점심 거리’ 사업이 석 달째에 접어들면서다.',
+    '한경시 중앙광장 일대 골목상권이 되살아나고 있다. 구청이 지난 9월 시작한 ‘반값 점심 거리’ 사업이 석 달째에 접어들면서다.',
     '이 사업은 평일 점심시간에 참여 식당에서 식사하면 구청이 음식값의 절반을 지원하는 방식이다. 광장 주변 식당 32곳이 참여하고 있다.',
-    '한빛은행 광장지점 집계에 따르면 참여 가게의 카드 매출은 사업 시행 전보다 40% 늘었다. 점심시간 유동 인구도 눈에 띄게 증가했다.',
+    '한경은행 광장지점 집계에 따르면 참여 가게의 카드 매출은 사업 시행 전보다 40% 늘었다. 점심시간 유동 인구도 눈에 띄게 증가했다.',
     '효과는 식당 밖으로도 번졌다. 점심을 먹으러 나온 직장인과 학생이 인근 카페와 문구점, 과일가게까지 들르면서 비참여 업종 매출도 함께 올랐다.',
     '한때 광장에는 “아이돌 촬영 때문에 사람이 몰린다”거나 “대형마트가 들어온다”는 소문이 돌았지만 모두 사실이 아닌 것으로 확인됐다.',
     '구청 관계자는 “지원금 1원당 골목에서 2.3원의 추가 소비가 일어난 것으로 분석된다”고 설명했다.',
     '김밥집을 운영하는 한 상인은 “줄이 가게 밖까지 이어지는 건 개업 후 처음”이라고 말했다. 구청은 내년 예산을 확대할 방침이다.',
     '인근 두 개 지자체도 담당자를 보내 운영 방식을 살펴본 것으로 알려졌다. 전문가들은 재정 부담을 감안한 단계적 확대를 주문했다.'
   ],
-  chart: { title: '참여 가게 카드 매출 (사업 전 = 100)', bars: [['사업 전',100],['1개월',118],['2개월',131],['3개월',140]], cap: '자료: 한빛은행 광장지점 (가상 데이터)' },
+  chart: { title: '참여 가게 카드 매출 (사업 전 = 100)', bars: [['사업 전',100],['1개월',118],['2개월',131],['3개월',140]], cap: '자료: 한경은행 광장지점 (가상 데이터)' },
   briefs: [
-    ['“대형마트 입점설, 사실무근”', '한빛시 “접수된 신청 없다” 해명'],
+    ['“대형마트 입점설, 사실무근”', '한경시 “접수된 신청 없다” 해명'],
     ['광장 분수대 야간 조명 켠다', '이달 말부터 밤 10시까지 운영'],
-    ['한빛고 경제동아리 전국대회 본선', '‘골목상권 분석’ 주제로 발표']
+    ['한경고 경제동아리 전국대회 본선', '‘골목상권 분석’ 주제로 발표']
   ],
   options: [
-    '아이돌 촬영지 입소문… 한빛 광장 관광객 급증',
+    '아이돌 촬영지 입소문… 한경 광장 관광객 급증',
     '‘반값 점심 거리’ 석 달… 골목상권 매출 40% 뛰었다',
-    '대형마트 입점 확정… 한빛시 골목상권 ‘긴장’',
-    '대출 금리 내리자 한빛시 자영업 창업 붐'
+    '대형마트 입점 확정… 한경시 골목상권 ‘긴장’',
+    '대출 금리 내리자 한경시 자영업 창업 붐'
   ],
   answer: 1,
-  fragments: { 1:'…점심값 절반 지원하자…', 2:'…매출 40% 뛰었다', 3:'…구청이 지난 9월 시작한…', 4:'…한빛시 골목상권…', 5:'…직장인·학생 발길 이어져…', 6:'…석 달…', 7:'…식당 32곳이 참여…', 8:'…내년 예산을 확대…', 9:'…카드 매출은 사업 시행 전보다…', 10:'…인근 지자체도 도입 검토', 11:'…소문은 모두 사실이 아닌 것으로…', 12:'…골목경제 리포트' }
+  fragments: { 1:'…점심값 절반 지원하자…', 2:'…매출 40% 뛰었다', 3:'…구청이 지난 9월 시작한…', 4:'…한경시 골목상권…', 5:'…직장인·학생 발길 이어져…', 6:'…석 달…', 7:'…식당 32곳이 참여…', 8:'…내년 예산을 확대…', 9:'…카드 매출은 사업 시행 전보다…', 10:'…인근 지자체도 도입 검토', 11:'…소문은 모두 사실이 아닌 것으로…', 12:'…골목경제 리포트' }
 };
 
 /* ---------------- 신문 DOM ---------------- */
@@ -423,7 +415,7 @@ const MINI = {
       next(); return () => { over = true; T.forEach(clearTimeout); };
     } },
 
-  stock: { title:'한빛은행 — 모의투자 25초', desc:'종잣돈 100만원. 쌀 때 사고 비쌀 때 파세요. 25초 뒤 평가액이 115만원 이상이면 통과.',
+  stock: { title:'한경은행 — 모의투자 25초', desc:'종잣돈 100만원. 쌀 때 사고 비쌀 때 파세요. 25초 뒤 평가액이 115만원 이상이면 통과.',
     run(body, finish) {
       body.innerHTML = '<div class="mstat"></div><canvas width="620" height="260"></canvas><button class="btn big buy">매수</button>';
       const [stat, cv, btn] = body.children, g = cv.getContext('2d'), DUR = 25, ph = [0,1,2].map(() => Math.random() * 6.28);
@@ -444,7 +436,7 @@ const MINI = {
       raf = requestAnimationFrame(loop); return () => { over = true; cancelAnimationFrame(raf); };
     } },
 
-  stamp: { title:'한빛구청 — 지원금 서류 심사', desc:'‘반값 점심’ 지원 신청서입니다. 신청액이 점심값의 정확히 절반이면 승인, 아니면 반려. 정답 +1, 오답 −1. 30초 안에 8점 이상이면 통과.',
+  stamp: { title:'한경구청 — 지원금 서류 심사', desc:'‘반값 점심’ 지원 신청서입니다. 신청액이 점심값의 정확히 절반이면 승인, 아니면 반려. 정답 +1, 오답 −1. 30초 안에 8점 이상이면 통과.',
     run(body, finish) {
       body.innerHTML = '<div class="mstat"></div><div class="doc"><div class="l1"></div><div class="l2"></div></div><div class="two"><button class="btn sell">승인</button><button class="btn buy">반려</button></div>';
       const stat = body.children[0], l1 = body.querySelector('.l1'), l2 = body.querySelector('.l2'), [ok, no] = body.querySelectorAll('.two button');
@@ -720,32 +712,10 @@ const MINI_NAME = { kimbap:'김밥 주문', stock:'모의투자', stamp:'서류 
 function ask(text, yes, no, onYes) { $('#askText').textContent = text; $('#askYes').textContent = yes; $('#askNo').textContent = no;
   $('#askYes').onclick = () => { closeOv('#askOv'); onYes(); }; $('#askNo').onclick = () => closeOv('#askOv'); openOv('#askOv'); }
 
-/* ---------------- 기록 (이 브라우저에만 저장) ---------------- */
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-const REC = 'hk-scoop-runs', MREC = 'hk-scoop-mini';
-const fmtSec = s => `${Math.floor(s/60)}분 ${s%60}초`;
-function miniRecord(key, win) { const m = store.get(MREC) || {}; const r = m[key] || (m[key] = { tries:0, wins:0 }); r.tries++; if (win) r.wins++; store.set(MREC, m); }
-function renderRecords() {
-  const runs = store.get(REC) || [], mini = store.get(MREC) || {};
-  let h = '';
-  if (!runs.length) h += '<p class="desc">아직 완성한 1면이 없습니다. 첫 특종을 만들어 보세요.</p>';
-  else {
-    const guessed = runs.filter(r => r.ok !== null), hitN = guessed.filter(r => r.ok).length;
-    h += `<div class="tiles"><div><span>완성한 1면</span><b>${runs.length}</b></div><div><span>최고 점수</span><b>${Math.max(...runs.map(r => r.score))}</b></div>
-      <div><span>최단 취재</span><b>${fmtSec(Math.min(...runs.map(r => r.sec)))}</b></div><div><span>추리 적중</span><b>${guessed.length ? hitN + '/' + guessed.length : '-'}</b></div></div>
-      <table class="rt"><tr><th>날짜</th><th>점수</th><th>취재 시간</th><th>헤드라인 추리</th></tr>${runs.slice(-8).reverse().map(r => { const d = new Date(r.d);
-        return `<tr><td>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td><b>${r.score}</b></td><td>${fmtSec(r.sec)}</td><td>${r.ok === null ? '미제출' : r.ok ? `적중 (조각 ${r.at}개 때)` : '빗나감'}</td></tr>`; }).join('')}</table>`;
-  }
-  const keys = Object.keys(MINI_NAME).filter(k => mini[k]);
-  if (keys.length) h += `<h3>미니게임</h3><table class="rt"><tr><th>게임</th><th>통과</th><th>도전</th></tr>${keys.map(k => `<tr><td>${MINI_NAME[k]}</td><td><b>${mini[k].wins}</b></td><td>${mini[k].tries}</td></tr>`).join('')}</table>`;
-  $('#recBody').innerHTML = h;
-}
-function openRecords() { renderRecords(); openOv('#recOv'); }
-function renderBest() { const runs = store.get(REC) || []; $('#bestLine').textContent = runs.length ? `내 최고 점수 ${Math.max(...runs.map(r => r.score))}점 · 완성한 1면 ${runs.length}개` : ''; }
 
 /* ---------------- 스토리 ---------------- */
 const INTRO = [
-  ['프롤로그 · 입사 첫 주', '한국경제 수습기자로 출근한 지 닷새째. 데스크가 처음으로 일을 맡겼다. “한빛시 특별판 1면 교정쇄야. 광장 가판대까지 전해 주고 와. 읽어 보는 건 나중에 하고.”'],
+  ['프롤로그 · 입사 첫 주', '한국경제 수습기자로 출근한 지 닷새째. 데스크가 처음으로 일을 맡겼다. “한경시 특별판 1면 교정쇄야. 광장 가판대까지 전해 주고 와. 읽어 보는 건 나중에 하고.”'],
   ['사고', '광장에 발을 들인 순간 돌풍이 불었다. 교정쇄는 열두 조각으로 찢겨 사방으로 흩어졌다. 한 장은 학교 옥상 깃대에, 한 장은 황금빛 새의 부리에, 한 장은 분수 속으로.'],
   ['문제', '편집국 서버는 하필 오늘 점검 중이라 원본을 다시 뽑을 수 없다. 마감은 저녁. 그리고 당신은 1면에 무슨 기사가 실렸는지 읽지 않았다.'],
   ['취재 시작', '광장 사람들은 저마다 조각을 쥐고, 저마다 다른 이야기를 한다. 누구는 아이돌이 왔다 하고, 누구는 대형마트가 들어온다 한다. 조각을 되찾고, 소문 속에서 진짜 뉴스를 가려내라.']
@@ -767,7 +737,7 @@ function openMini(key, onWin) {
   const round = () => {
     stop(); body.innerHTML = ''; btns.innerHTML = ''; mk('그만두기', 'ghost', quit);
     miniStop = m.run(body, (win, text) => {
-      btns.innerHTML = ''; miniRecord(key, win);
+      btns.innerHTML = '';
       const r = document.createElement('div'); r.className = 'mres' + (win ? ' win' : ''); r.textContent = (win ? '통과! ' : '아쉽다. ') + text; body.appendChild(r);
       if (win) mk('신문 조각 받기', '', () => { quit(); onWin(); });
       else { mk('그만두기', 'ghost', quit); mk('다시 도전', '', round); }
@@ -808,12 +778,10 @@ function showFinal() {
   const ok = S.guess === STORY.answer;
   const extra = Math.max(0, S.scraps.size - NEED) * 20, bonus = (ok ? 50 + (TOTAL - S.guessAt) * 15 : 0) + extra;
   const sec = Math.round((performance.now() - S.t0) / 1000);
-  const runs = store.get(REC) || []; runs.push({ d:Date.now(), score:100 + bonus, sec, ok:S.guess === null ? null : ok, at:S.guessAt }); store.set(REC, runs.slice(-50));
   $('#score').innerHTML = `<span>1면 완성 <b>100</b></span>
     <span>헤드라인 추리 ${S.guess === null ? '미제출' : ok ? `적중 (조각 ${S.guessAt}개 시점)` : '빗나감'} <b>+${bonus - extra}</b></span>
     <span>취재 시간 <b>${Math.floor(sec/60)}분 ${sec%60}초</b></span>
     <span>추가 조각 ${Math.max(0, S.scraps.size - NEED)}장 <b>+${extra}</b></span><span>총점 <b>${100 + bonus}</b></span>
-    <button class="btn ghost" onclick="openRecords()">내 기록</button>
     <button class="btn" onclick="location.reload()">처음으로</button>`;
   fitScalers(); openOv('#final');
 }
@@ -877,9 +845,9 @@ function building(name, x, z, w, d, h, wall, roof, doorSide = 1) {
   solid(x, z, w, d);
 }
 building('김밥천하', -12, -12, 6, 5, 3.2, 0xf0a860, 0xc65a2e);
-building('한빛은행',   0, -15, 7, 4, 4.2, 0xd3dbe6, 0x4a6fa5);
-building('한빛구청',  12, -12, 6, 5, 4.4, 0xe3d3b3, 0x8a6f4d);
-building('한빛고등학교', -14, 9, 6, 5, 3.8, 0xdf7f66, 0x8c3b2c, -1);
+building('한경은행',   0, -15, 7, 4, 4.2, 0xd3dbe6, 0x4a6fa5);
+building('한경구청',  12, -12, 6, 5, 4.4, 0xe3d3b3, 0x8a6f4d);
+building('한경고등학교', -14, 9, 6, 5, 3.8, 0xdf7f66, 0x8c3b2c, -1);
 building('편집국',    13, 5, 6, 5, 4.2, 0x3b5a8c, 0x1d2f4f);
 
 function tree(x, z) { box(0.5, 1.4, 0.5, 0x7a5230, x, 0.7, z); box(1.9, 1.5, 1.9, 0x3f9a4a, x, 2.1, z); box(1.2, 0.8, 1.2, 0x4cab57, x, 3.2, z); solid(x, z, 0.8, 0.8); }
@@ -1110,15 +1078,15 @@ function tick() {
 }
 
 function start() { closeOv('#start'); closeOv('#story'); S.started = true; S.t0 = performance.now(); toast('가판대 주인에게 말을 걸어 보자.'); }
-$('#btnStart').onclick = openStory; $('#btnRec').onclick = openRecords; $('#btnHow').onclick = () => openOv('#howOv');
-$('#btnRecClear').onclick = () => { ask('이 브라우저에 저장된 기록을 모두 지울까요?', '지우기', '취소', () => { try { localStorage.removeItem(REC); localStorage.removeItem(MREC); } catch (e) {} renderRecords(); renderBest(); }); };
-const ready = () => setTimeout(() => { $('#loading').hidden = true; $('#menu').hidden = false; renderBest(); }, 900);
+$('#btnStart').onclick = openStory; $('#btnHow').onclick = () => openOv('#howOv');
+const ready = () => setTimeout(() => { $('#loading').hidden = true; $('#menu').hidden = false; }, 900);
 document.readyState === 'complete' ? ready() : addEventListener('load', ready);
 renderHud(); tick();
 
+try { localStorage.removeItem("hk-scoop-runs"); localStorage.removeItem("hk-scoop-mini"); } catch (e) {}
 /* 화면 확인용: ?shot=play | puzzle | news */
 const shot = new URLSearchParams(location.search).get('shot');
-if (shot === 'title') {} else if (shot === 'story') openStory(); else if (shot === 'records') openRecords();
+if (shot === 'title') {} else if (shot === 'story') openStory();
 else if (shot && shot.startsWith('mini-')) { start(); openMini(shot.slice(5), () => {}); }
 else if (shot) { start(); if (shot === 'desk') player.position.set(10, 0, 11.5); if (shot !== 'play' && shot !== 'desk') { for (let i = 1; i <= TOTAL; i++) S.scraps.add(i); renderHud(); S.guess = STORY.answer; S.guessAt = 3; shot === 'news' ? showFinal() : openPuzzle(); } }
 </script>
