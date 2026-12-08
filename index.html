@@ -211,7 +211,7 @@
   <div id="loading"><div class="lbar"><i></i></div><span>광장을 불러오는 중…</span></div>
   <div id="menu" hidden>
     <button class="btn big" id="btnStart">시작하기</button>
-    <button class="btn ghost" id="btnHow">게임 방법</button>
+    <button class="btn ghost big" id="btnHow" style="margin-top:14px">게임 방법</button>
   </div>
 </div></div>
 
@@ -479,8 +479,8 @@ const MINI = {
       let dir = 0, charge = 0, left = 90, best = 0, cam = WH - H, over = false, raf = 0, last = performance.now(), tt = 0;
       const press = d => { if (!over && pl.on) dir = d; };
       const release = () => { if (dir && pl.on && !over) { const c = Math.max(.12, charge); pl.vy = -(240 + 520*c); pl.vx = dir * (110 + 90*c); pl.on = false; } dir = 0; charge = 0; };
-      const kd = e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a') press(-1); else if (k === 'arrowright' || k === 'd') press(1); };
-      const ku = e => { const k = e.key.toLowerCase(); if (['arrowleft','a','arrowright','d'].includes(k)) release(); };
+      const kd = e => { if (e.repeat) return; const k = kk(e); if (k === 'arrowleft' || k === 'a') press(-1); else if (k === 'arrowright' || k === 'd') press(1); };
+      const ku = e => { const k = kk(e); if (['arrowleft','a','arrowright','d'].includes(k)) release(); };
       addEventListener('keydown', kd); addEventListener('keyup', ku);
       cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); press(e.clientX - r.left < r.width / 2 ? -1 : 1); };
       cv.onpointerup = cv.onpointerleave = release;
@@ -523,7 +523,7 @@ const MINI = {
       const way = () => { const v = V[rnd(V.length)], a = Math.random() * 6.28, r = 40*v.s + 28 + rnd(30); b.tx = cl(v.x + Math.cos(a)*r, 20, W-20); b.ty = cl(v.y + Math.sin(a)*r, 20, H-20); };
       let caught = 0, lives = 3, left = 40, inv = 1.5, t = 0, flash = 0, over = false, raf = 0, last = performance.now(); way();
       cv.onpointermove = cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); net.tx = (e.clientX - r.left) / r.width * W; net.ty = (e.clientY - r.top) / r.height * H; };
-      const kd = e => { K[e.key.toLowerCase()] = true; }, ku = e => { K[e.key.toLowerCase()] = false; };
+      const kd = e => { K[kk(e)] = true; }, ku = e => { K[kk(e)] = false; };
       addEventListener('keydown', kd); addEventListener('keyup', ku);
       const vulture = v => { g.save(); g.translate(v.x, v.y); g.scale(v.s * (v.vx < 0 ? -1 : 1), v.s); const f = Math.sin(t*4 + v.ph) * 16;
         g.fillStyle = '#3b2f2a'; g.beginPath(); g.moveTo(-8,-6); g.lineTo(-78,-18-f); g.lineTo(-60,4-f*.4); g.lineTo(-30,12); g.fill();
@@ -569,7 +569,7 @@ const MINI = {
       const pl = { x:90, y:GY, vy:0, j:0 }; let O = [];
       let coins = 0, left = 30, dist = 0, next = 200, inv = 0, t = 0, over = false, raf = 0, last = performance.now();
       const jump = () => { if (over || pl.j >= 2) return; pl.vy = pl.j ? -640 : -740; pl.j++; };
-      const kd = e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (k === ' ' || k === 'arrowup' || k === 'w') jump(); };
+      const kd = e => { if (e.repeat) return; const k = kk(e); if (k === ' ' || k === 'arrowup' || k === 'w') jump(); };
       addEventListener('keydown', kd); cv.onpointerdown = jump;
       const coin = (x, y) => O.push({ x, y, c:1 }), cone = x => O.push({ x, y:GY, c:0 });
       const spawn = x => { const p = rnd(4);
@@ -609,7 +609,7 @@ const MINI = {
       const setup = () => { zw = 24 - n*3; z0 = 6 + Math.random() * (88 - zw); zone.style.left = z0 + '%'; zone.style.width = zw + '%'; t = Math.random() * 6; };
       const pull = () => { if (over || wait > 0) return; const ok = pos >= z0 && pos <= z0 + zw; if (ok) hit++; n++;
         msg.textContent = ok ? ['걸렸다! 젖은 신문 귀퉁이가 올라온다', '묵직하다! 조각이 딸려 온다', '좋아, 한 귀퉁이 더!'][rnd(3)] : ['헛챔질… 낡은 장화가 올라왔다', '놓쳤다. 물만 튀었다', '빈 깡통이다'][rnd(3)]; wait = 1; };
-      const kd = e => { if (e.key === ' ' && !e.repeat) pull(); };
+      const kd = e => { if (kk(e) === ' ' && !e.repeat) pull(); };
       addEventListener('keydown', kd); btn.onclick = pull; setup();
       const loop = now => { if (over) return; const dt = Math.min((now - last) / 1000, .033); last = now;
         if (wait > 0) { wait -= dt; if (wait <= 0) { if (n >= TRY) { over = true; return finish(hit >= 3, `${TRY}번 중 ${hit}번 성공 (통과 기준 3번)`); } setup(); } }
@@ -1007,15 +1007,19 @@ const worldScraps = [].map(([id, x, z]) => {
 });
 
 /* 입력 */
+/* 한글 입력 상태에서도 같은 키로 인식하도록 글자가 아니라 키 위치(e.code)로 판단한다 */
+function kk(e) { const c = e.code || ''; if (c.startsWith('Key')) return c.slice(3).toLowerCase(); if (c === 'Space') return ' '; if (c === 'Enter' || c === 'NumpadEnter') return 'enter'; return (e.key || '').toLowerCase(); }
+/* 마우스로 누른 버튼에 포커스가 남아 Space·Enter가 그 버튼을 다시 누르는 것을 막는다 */
+addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b&& e.detail > 0) b.blur(); }, true);
 const keys = {}; let moveTarget = null;
 addEventListener('keydown', e => {
-  if (e.repeat) return; const k = e.key.toLowerCase(); keys[k] = true;
+  if (e.repeat) return; const k = kk(e); keys[k] = true;
   if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); if (ui.dlg) advance(); else if (!busy()) interact(); }
   else if (k === 'escape') document.querySelectorAll('#notesOv.show,#guessOv.show').forEach(o => o.querySelector('[data-close]').click());
   else if (k === 'n' && !ui.dlg && S.started) { if ($('#notesOv').classList.contains('show')) closeOv('#notesOv'); else if (!busy()) { renderNotes(); openOv('#notesOv'); } }
-  else if (k === 'g' && !busy()) openGuess();
+  else if (k === 'g' && !ui.dlg && S.started) { if ($('#guessOv').classList.contains('show')) $('#guessOv [data-close]').click(); else if (!busy()) openGuess(); }
 });
-addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+addEventListener('keyup', e => keys[kk(e)] = false);
 $('#btnNotes').onclick = () => { if (!busy()) { renderNotes(); openOv('#notesOv'); } };
 $('#btnGuess').onclick = () => { if (!busy()) openGuess(); };
 $('#prompt').onclick = () => { if (!busy()) interact(); };
