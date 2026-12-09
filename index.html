@@ -34,7 +34,7 @@
 
   /* dialogue */
   #dlg { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); width:min(680px,calc(100vw - 24px)); background:rgba(16,22,40,.94);
-         color:#fff; border-radius:14px; padding:16px 18px 14px; display:none; cursor:pointer; border:3px solid #fff; }
+         color:#fff; border-radius:14px; padding:16px 18px 14px; display:none; cursor:pointer; border:3px solid #fff; z-index:6; }
   #dlg .who { display:inline-block; background:var(--accent); color:#1b1d22; font-weight:800; font-size:13px; padding:3px 10px; border-radius:6px; margin-bottom:8px; }
   #dlg .txt { font-size:17px; line-height:1.55; min-height:52px; word-break:keep-all; }
   #dlg .next { text-align:right; font-size:12px; opacity:.6; margin-top:4px; }
@@ -74,12 +74,10 @@
   #opts button:hover { border-color:var(--navy); }
 
   /* start */
-  #start .panel { text-align:center; }
-  #start h1 { font-family:var(--serif); font-size:34px; margin:6px 0 6px; color:var(--navy); }
+  #start h1 { font-family:var(--serif); font-size:40px; margin:6px 0 6px; color:var(--navy); }
   #start .tag { display:inline-block; background:#eceef3; border-radius:999px; padding:3px 12px; font-size:12px; font-weight:700; color:#5a6072; }
   #start { background:linear-gradient(rgba(11,42,91,.78), rgba(10,14,28,.9)); }
-  #start .panel { width:min(440px,100%); padding:30px 28px; }
-  #start h1 { font-size:40px; }
+  #start .panel { width:min(440px,100%); padding:30px 28px; text-align:center; }
   #loading { margin-top:18px; font-size:13px; color:#5a6072; }
   .lbar { height:8px; background:#eceef3; border-radius:99px; overflow:hidden; margin-bottom:8px; }
   .lbar i { display:block; height:100%; background:var(--navy); animation:load .9s ease-out forwards; }
@@ -115,7 +113,6 @@
   .cup.has .ball { display:block; }
   #joy { position:fixed; left:18px; bottom:18px; width:124px; height:124px; border-radius:50%; background:rgba(16,22,40,.32); border:2px solid rgba(255,255,255,.55); display:none; touch-action:none; z-index:5; }
   #joy i { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px; border-radius:50%; background:rgba(255,255,255,.88); }
-  #dlg { z-index:6; }
   html, body { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; overscroll-behavior:none; }
   canvas#game { touch-action:none; }
   .panel { max-height:calc(100dvh - 32px); }
@@ -406,30 +403,31 @@ function npcState(id) {
   if (id === 'editor') return !S.talked.has(id) || (S.scraps.size >= NEED && !S.done) ? 'new' : 'none';
   return S.talked.has(id) ? 'none' : 'new';
 }
-function nextGoal() {
+function nextGoal(states) {
   if (!S.talked.has('kiosk')) return '먼저 <b>가판대 주인</b>에게 말을 걸어 무슨 일인지 들어 보자.';
   const n = S.scraps.size;
   if (n >= TOTAL) return '조각을 전부 모았다! <b>편집국 책상의 데스크</b>에게 가서 1면을 맞추자.';
   if (n >= NEED) return `${n}장이면 1면을 맞출 수 있다. <b>편집국 책상의 데스크</b>에게 가거나, 더 모아서 보너스를 받자 (1장당 +20점).`;
-  const todo = Object.keys(QUEST).filter(id => npcState(id) === 'todo').length;
+  const todo = states.filter(q => q.st === 'todo').length;
   return `조각 <b>${NEED - n}장</b> 더 모으면 1면을 맞출 수 있다.` + (todo ? ` 내기에서 진 주민이 <b>${todo}명</b> 있다. 다시 도전해 보자.` : ' 머리 위에 <b>!</b> 표시가 있는 주민을 찾아가자.');
 }
 function renderQuests() {
-  const name = id => npcs.find(n => n.id === id).name, IC = { new:'!', todo:'?', done:'✓' }, TX = { new:'아직 안 만남', todo:'조각 아직 · 다시 도전', done:'조각 받음' };
-  const order = { todo:0, new:1, done:2 }, ids = Object.keys(QUEST).sort((a, b) => order[npcState(a)] - order[npcState(b)]);
-  const done = ids.filter(id => npcState(id) === 'done').length;
-  $('#quests').innerHTML = `<div class="goal">${nextGoal()}</div>
-    <h3>취재 현황 · 내기 ${done}/${ids.length}</h3>
-    <div class="ql">${ids.map(id => { const st = npcState(id); return `<div class="q ${st}"><i>${IC[st]}</i><div>${name(id)}<small>${MINI_NAME[QUEST[id][1]]} · ${TX[st]}</small></div></div>`; }).join('')}</div>
+  const IC = { new:'!', todo:'?', done:'✓' }, TX = { new:'아직 안 만남', todo:'조각 아직 · 다시 도전', done:'조각 받음' }, ORDER = { todo:0, new:1, done:2 };
+  const qs = npcs.filter(n => QUEST[n.id]).map(n => ({ id:n.id, name:n.name, st:npcState(n.id) })).sort((a, b) => ORDER[a.st] - ORDER[b.st]);
+  $('#quests').innerHTML = `<div class="goal">${nextGoal(qs)}</div>
+    <h3>취재 현황 · 내기 ${qs.filter(q => q.st === 'done').length}/${qs.length}</h3>
+    <div class="ql">${qs.map(q => `<div class="q ${q.st}"><i>${IC[q.st]}</i><div>${q.name}<small>${MINI_NAME[QUEST[q.id][1]]} · ${TX[q.st]}</small></div></div>`).join('')}</div>
     <div class="legend">광장에서도 주민 머리 위에 같은 표시가 떠 있습니다. <b>!</b> 새 이야기 · <b>?</b> 조각 아직 · <b>✓</b> 완료</div>`;
 }
 
 /* 진행 저장 (이 브라우저에만) */
 const SAVE_KEY = 'hk-scoop-save-v1', NOSAVE = new URLSearchParams(location.search).has('shot');
-function saveGame() {
+let lastSave = '';
+function saveGame(force) {
   if (!S.started || S.done || NOSAVE) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:1, scraps:[...S.scraps], notes:S.notes, talked:[...S.talked], guess:S.guess, guessAt:S.guessAt,
-    ms:performance.now() - S.t0, x:player.position.x, z:player.position.z })); } catch (e) {}
+  const { x, z } = player.position, state = JSON.stringify({ v:1, scraps:[...S.scraps], notes:S.notes, talked:[...S.talked], guess:S.guess, guessAt:S.guessAt, x:+x.toFixed(2), z:+z.toFixed(2) });
+  if (state === lastSave && !force) return; lastSave = state;   // 플레이 시간만 흐르고 나머지가 그대로면 건너뛴다
+  try { localStorage.setItem(SAVE_KEY, state.slice(0, -1) + ',"ms":' + Math.round(performance.now() - S.t0) + '}'); } catch (e) {}
 }
 function loadSave() { if (NOSAVE) return null; try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
@@ -445,16 +443,17 @@ function renderHud() {
 function giveScrap(id) {
   if (S.scraps.has(id)) return;
   S.scraps.add(id); updateMarks();
-  note(`신문 조각 ${S.scraps.size}`, `“${STORY.fragments[id]}”`, true);
+  const n = S.scraps.size, frag = `“${STORY.fragments[id]}”`;
+  note(`신문 조각 ${n}`, frag, true);
   renderHud();
-  toast(S.scraps.size === TOTAL ? '조각을 전부 모았다! 편집국 책상으로 가자.' : S.scraps.size === NEED ? `${NEED}장 모였다! 이제 편집국 책상에서 1면을 맞출 수 있다. 더 모으면 보너스.` :`신문 조각을 얻었다 (${S.scraps.size}/${TOTAL}) — “${STORY.fragments[id]}”`);
+  toast(n === TOTAL ? '조각을 전부 모았다! 편집국 책상으로 가자.' : n === NEED ? `${NEED}장 모였다! 이제 편집국 책상에서 1면을 맞출 수 있다. 더 모으면 보너스.` :`신문 조각을 얻었다 (${n}/${TOTAL}) — ${frag}`);
 }
 function openOv(id) { $(id).classList.add('show'); }
 function closeOv(id) { $(id).classList.remove('show'); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('.overlay').classList.remove('show'); const f = ui.afterGuess; ui.afterGuess = null; if (f && b.closest('#guessOv')) f(); });
 
 /* 대화 */
-function say(who, lines, onEnd) { ui.dlg = { who, lines, i:0, onEnd }; drawDlg(); $('#dlg').style.display = 'block'; $('#prompt').style.display = 'none'; }
+function say(who, lines, onEnd) { ui.dlg = { who, lines, i:0, onEnd }; drawDlg(); $('#dlg').style.display = 'block'; }
 function drawDlg() { $('#dlg .who').textContent = ui.dlg.who; $('#dlg .txt').textContent = ui.dlg.lines[ui.dlg.i]; }
 function advance() {
   const d = ui.dlg; if (!d) return;
@@ -476,6 +475,12 @@ function openGuess(after) {
 
 /* ---------------- 미니게임 ---------------- */
 const rnd = n => Math.floor(Math.random() * n);
+/* 고르게 섞기 (sort(() => Math.random() - .5)는 순서가 치우친다) */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* 내용이 바뀔 때만 DOM에 쓴다 — 매 프레임 innerHTML을 다시 쓰지 않도록 */
+const setHTML = (el, html) => { if (el._html !== html) el.innerHTML = el._html = html; };
+/* 캔버스 세로 그라데이션 (루프 밖에서 한 번만 만든다) */
+const vgrad = (g, h, top, bottom) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, top); s.addColorStop(1, bottom); return s; };
 const MINI = {
   kimbap: { title:'김밥집 — 주문 폭주', desc:'손님이 부르는 재료 순서를 외웠다가 그대로 눌러 김밥을 맙니다. 5줄 중 3줄 이상 성공하면 통과.',
     run(body, finish) {
@@ -510,7 +515,7 @@ const MINI = {
         else { sh = cash/p; cash = 0; btn.textContent = '매도'; btn.className = 'btn big sell'; marks.push([t,p,1]); } };
       const loop = now => { if (over) return; t = Math.min(DUR, t + Math.min((now-last)/1000, .1)); last = now; const p = price(t); hist.push([t,p]);
         const val = cash + sh*p;
-        stat.innerHTML = `<span>현재가 <b>${p.toFixed(1)}</b></span><span>평가액 <b>${val.toFixed(1)}만원</b></span><span>${sh ? '주식 보유 중' : '현금 보유 중'}</span><span>남은 시간 <b>${Math.ceil(DUR-t)}초</b></span>`;
+        setHTML(stat, `<span>현재가 <b>${p.toFixed(1)}</b></span><span>평가액 <b>${val.toFixed(1)}만원</b></span><span>${sh ? '주식 보유 중' : '현금 보유 중'}</span><span>남은 시간 <b>${Math.ceil(DUR-t)}초</b></span>`);
         g.clearRect(0,0,620,260); g.strokeStyle = '#d5d9e3'; g.lineWidth = 1; [80,100,120].forEach(v => { g.beginPath(); g.moveTo(10,Y(v)); g.lineTo(610,Y(v)); g.stroke(); });
         g.strokeStyle = '#0b2a5b'; g.lineWidth = 2.5; g.beginPath(); hist.forEach(([a,b],i) => i ? g.lineTo(X(a),Y(b)) : g.moveTo(X(a),Y(b))); g.stroke();
         marks.forEach(([a,b,buy]) => { g.fillStyle = buy ? '#c62828' : '#1558b0'; g.beginPath(); g.arc(X(a),Y(b),6,0,7); g.fill(); });
@@ -556,7 +561,7 @@ const MINI = {
   jump: { title:'암벽등반가 — 옥상까지 점프', desc:'신문 조각이 학교 옥상 깃대에 걸렸습니다. ← → 키(또는 화면 왼쪽·오른쪽)를 꾹 눌러 힘을 모았다가 떼면 그 방향으로 뜁니다. 공중에서는 조종할 수 없고, 헛디디면 아래로 떨어집니다. 90초 안에 옥상에 닿으면 통과.',
     run(body, finish) {
       body.innerHTML = '<div class="mstat"></div><canvas width="360" height="480" style="width:auto;max-width:100%;height:min(480px,52vh);margin:0 auto;touch-action:none"></canvas>';
-      const [stat, cv] = body.children, g = cv.getContext('2d'), W = 360, H = 480, WH = 1000, G = 1500, TOP = 130;
+      const [stat, cv] = body.children, g = cv.getContext('2d'), W = 360, H = 480, WH = 1000, G = 1500, TOP = 130, sky = vgrad(g, H, '#bfe3f7', '#e9f5fb');
       const P = [[0,980,360],[200,880,120],[30,790,110],[210,700,100],[60,600,90],[230,510,90],[110,410,80],[250,320,80],[40,230,90],[140,TOP,130]];
       const pl = { x:60, y:980, vx:0, vy:0, on:true };
       let dir = 0, charge = 0, left = 90, best = 0, cam = WH - H, over = false, raf = 0, last = performance.now(), tt = 0;
@@ -574,9 +579,9 @@ const MINI = {
           if (pl.vy > 0) for (const [x,y,w] of P) if (py <= y && pl.y >= y && pl.x > x-6 && pl.x < x+w+6) { pl.y = y; pl.vy = pl.vx = 0; pl.on = true; break; } }
         const h = Math.max(0, Math.round((980 - pl.y) / (980 - TOP) * 100)); best = Math.max(best, Math.min(100, h));
         cam += (Math.max(0, Math.min(WH - H, pl.y - H*.62)) - cam) * Math.min(1, dt*6);
-        stat.innerHTML = `<span>높이 <b>${Math.min(100,h)}%</b></span><span>최고 <b>${best}%</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`;
+        setHTML(stat, `<span>높이 <b>${Math.min(100,h)}%</b></span><span>최고 <b>${best}%</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`);
         // 그리기
-        const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#bfe3f7'); sky.addColorStop(1,'#e9f5fb'); g.fillStyle = sky; g.fillRect(0,0,W,H);
+        g.fillStyle = sky; g.fillRect(0,0,W,H);
         g.save(); g.translate(0, -cam);
         g.fillStyle = '#df7f66'; g.fillRect(20, TOP, W-40, WH); g.fillStyle = '#c96a53';
         for (let y = TOP + 40; y < 960; y += 70) for (let x = 45; x < W-60; x += 70) g.fillRect(x, y, 34, 40);
@@ -599,7 +604,7 @@ const MINI = {
   bird: { title:'사냥꾼 — 황금새를 잡아라', desc:'황금새가 신문 조각을 물고 거대 대머리독수리 떼 사이로 달아났습니다. 마우스나 방향키(모바일은 그림 아래 조이스틱)로 잠자리채를 움직여 40초 안에 황금새를 5번 잡으세요. 독수리에 3번 부딪히면 실패.',
     run(body, finish) {
       body.innerHTML = '<div class="mstat"></div><canvas width="620" height="360" style="touch-action:none;cursor:none"></canvas><div class="mjoy"><i></i></div>';
-      const [stat, cv, jEl] = body.children, J = { x:0, y:0 }, g = cv.getContext('2d'), W = 620, H = 360, NEED = 5, cl = (v,a,b) => Math.max(a, Math.min(b, v));
+      const [stat, cv, jEl] = body.children, J = { x:0, y:0 }, g = cv.getContext('2d'), W = 620, H = 360, NEED = 5, cl = (v,a,b) => Math.max(a, Math.min(b, v)), sky = vgrad(g, H, '#8cc8ee', '#dff1fb');
       const net = { x:W/2, y:H-30, tx:W/2, ty:H-30 }, K = {};
       const V = Array.from({ length:4 }, (_, i) => ({ x:90 + i*145, y:60 + rnd(160), vx:(rnd(2) ? 1 : -1) * (50 + rnd(50)), vy:(rnd(2) ? 1 : -1) * (30 + rnd(40)), s:1 + Math.random() * .35, ph:Math.random() * 6 }));
       const b = { x:W/2, y:50, tx:W/2, ty:50, cool:0 };
@@ -627,9 +632,9 @@ const MINI = {
         dx = b.tx - b.x; dy = b.ty - b.y; d = Math.hypot(dx, dy); const near = Math.hypot(b.x - net.x, b.y - net.y), bs = (near < 90 ? 270 : 200) * dt;
         if (d < 6 || (near < 70 && b.cool <= 0)) { way(); b.cool = .5; } else { b.x += dx/d*bs; b.y += dy/d*bs; }
         if (near < 24) { caught++; do { b.x = 30 + rnd(W-60); b.y = 30 + rnd(H-60); } while (Math.hypot(b.x - net.x, b.y - net.y) < 220); way(); }
-        stat.innerHTML = `<span>황금새 <b>${caught}/${NEED}</b></span><span>목숨 <b>${'♥'.repeat(Math.max(0,lives))}${'♡'.repeat(3 - Math.max(0,lives))}</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`;
+        setHTML(stat, `<span>황금새 <b>${caught}/${NEED}</b></span><span>목숨 <b>${'♥'.repeat(Math.max(0,lives))}${'♡'.repeat(3 - Math.max(0,lives))}</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`);
         // 그리기
-        const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#8cc8ee'); sky.addColorStop(1,'#dff1fb'); g.fillStyle = sky; g.fillRect(0,0,W,H);
+        g.fillStyle = sky; g.fillRect(0,0,W,H);
         g.fillStyle = 'rgba(255,255,255,.75)'; [[90,70],[330,40],[520,110],[220,250],[470,300]].forEach(([x,y],i) => { const cx = (x + t*8*(1+i%2)) % (W+120) - 60; g.fillRect(cx, y, 90, 18); g.fillRect(cx+18, y-12, 50, 14); });
         V.forEach(vulture);
         g.save(); g.translate(b.x, b.y); g.strokeStyle = 'rgba(245,197,66,.8)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { const a = t*3 + i*1.57; g.beginPath(); g.moveTo(Math.cos(a)*15, Math.sin(a)*15); g.lineTo(Math.cos(a)*21, Math.sin(a)*21); g.stroke(); }
@@ -650,7 +655,7 @@ const MINI = {
   run: { title:'어린아이 — 골목 동전 달리기', desc:'아이의 저금통 동전이 골목으로 굴러갔습니다. 저절로 달리니 Space·↑ 키(또는 화면 클릭)로 뛰기만 하세요. 공중에서 한 번 더 뛸 수 있습니다. 고깔에 걸리면 동전 3개를 흘립니다. 30초 동안 30개 이상 모으면 통과.',
     run(body, finish) {
       body.innerHTML = '<div class="mstat"></div><canvas width="620" height="300" style="touch-action:none"></canvas>';
-      const [stat, cv] = body.children, g = cv.getContext('2d'), W = 620, H = 300, GY = 250, G = 2300, NEED = 30;
+      const [stat, cv] = body.children, g = cv.getContext('2d'), W = 620, H = 300, GY = 250, G = 2300, NEED = 30, sky = vgrad(g, H, '#bfe3f7', '#f3efe2');
       const pl = { x:90, y:GY, vy:0, j:0 }; let O = [];
       let coins = 0, left = 30, dist = 0, next = 200, inv = 0, t = 0, over = false, raf = 0, last = performance.now();
       const jump = () => { if (over || pl.j >= 2) return; pl.vy = pl.j ? -640 : -740; pl.j++; };
@@ -671,8 +676,8 @@ const MINI = {
           if (o.c) { if (!o.got && Math.hypot(o.x - pl.x, o.y - (pl.y - 18)) < 24) { o.got = 1; coins++; } }
           else if (inv <= 0 && Math.abs(o.x - pl.x) < 20 && pl.y > GY - 30) { coins = Math.max(0, coins - 3); inv = 1; } });
         O = O.filter(o => o.x > -40 && !o.got);
-        stat.innerHTML = `<span>동전 <b>${coins}/${NEED}</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`;
-        const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#bfe3f7'); sky.addColorStop(1,'#f3efe2'); g.fillStyle = sky; g.fillRect(0,0,W,H);
+        setHTML(stat, `<span>동전 <b>${coins}/${NEED}</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`);
+        g.fillStyle = sky; g.fillRect(0,0,W,H);
         BLD.forEach((h, i) => { const x = ((i*130 - dist*.3) % 780 + 780) % 780 - 130; g.fillStyle = i % 2 ? '#d9c9a8' : '#e3b48f'; g.fillRect(x, GY - h, 100, h); g.fillStyle = 'rgba(255,255,255,.5)'; for (let y = GY - h + 12; y < GY - 20; y += 26) { g.fillRect(x + 14, y, 22, 14); g.fillRect(x + 62, y, 22, 14); } });
         g.fillStyle = '#b9b2a0'; g.fillRect(0, GY, W, H - GY); g.fillStyle = '#d8d2c2'; for (let x = -(dist % 60); x < W; x += 60) g.fillRect(x, GY + 22, 30, 5);
         O.forEach(o => { if (o.c) { g.fillStyle = '#e0a800'; g.beginPath(); g.arc(o.x, o.y, 10, 0, 7); g.fill(); g.fillStyle = '#f5c542'; g.beginPath(); g.arc(o.x, o.y, 7, 0, 7); g.fill(); g.fillStyle = '#b98d12'; g.fillRect(o.x - 1, o.y - 4, 2, 8); }
@@ -699,7 +704,7 @@ const MINI = {
       const loop = now => { if (over) return; const dt = Math.min((now - last) / 1000, .033); last = now;
         if (wait > 0) { wait -= dt; if (wait <= 0) { if (n >= TRY) { over = true; return finish(hit >= 3, `${TRY}번 중 ${hit}번 성공 (통과 기준 3번)`); } setup(); } }
         else { t += dt * (2.2 + n*.6); pos = 50 + 48 * Math.sin(t); mark.style.left = pos + '%'; }
-        stat.innerHTML = `<span>던지기 <b>${Math.min(n+1,TRY)}/${TRY}</b></span><span>성공 <b>${hit}</b></span>`;
+        setHTML(stat, `<span>던지기 <b>${Math.min(n+1,TRY)}/${TRY}</b></span><span>성공 <b>${hit}</b></span>`);
         raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
       return () => { over = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); };
@@ -712,10 +717,11 @@ const MINI = {
       for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.className = 'hole'; b.innerHTML = '<i></i>'; grid.appendChild(b); const h = { b, type:0, until:0 }; HS.push(h);
         b.onpointerdown = () => { if (over || !h.type) return; score += h.type === 1 ? 1 : -2; b.classList.add(h.type === 1 ? 'hit' : 'bad'); h.type = 0; h.until = t + .18; }; }
       const loop = now => { if (over) return; const dt = Math.min((now - last) / 1000, .05); last = now; t += dt; left -= dt; acc -= dt;
-        HS.forEach(h => { if (t >= h.until && h.b.className !== 'hole') { h.type = 0; h.b.className = 'hole'; } });
-        if (acc <= 0) { acc = Math.max(.26, .55 - t*.012); const free = HS.filter(h => h.b.className === 'hole');
+        const free = [];
+        HS.forEach(h => { if (h.b.className !== 'hole' && t >= h.until) { h.type = 0; h.b.className = 'hole'; } if (h.b.className === 'hole') free.push(h); });
+        if (acc <= 0) { acc = Math.max(.26, .55 - t*.012);
           if (free.length) { const h = free[rnd(free.length)]; h.type = Math.random() < .2 ? 2 : 1; h.until = t + Math.max(.55, 1 - t*.018); h.b.className = 'hole ' + (h.type === 1 ? 'mole' : 'hog'); } }
-        stat.innerHTML = `<span>점수 <b>${score}</b></span><span>목표 <b>15</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`;
+        setHTML(stat, `<span>점수 <b>${score}</b></span><span>목표 <b>15</b></span><span>남은 시간 <b>${Math.ceil(Math.max(0,left))}초</b></span>`);
         if (left <= 0) { over = true; return finish(score >= 15, `${score}점 (통과 기준 15점)`); }
         raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop); return () => { over = true; cancelAnimationFrame(raf); };
@@ -772,7 +778,7 @@ const MINI = {
       body.innerHTML = '<div class="mstat"></div><div class="two dtwo"><canvas width="300" height="220" style="cursor:crosshair"></canvas><canvas width="300" height="220" style="cursor:crosshair"></canvas></div>';
       const stat = body.children[0], cvs = [...body.querySelectorAll('canvas')];
       const D = { sun:[250,36,22], win:[92,98,18], apple:[248,128,28], flag:[151,30,16], cloud:[66,27,30], door:[70,160,22], bird:[190,60,16], awn:[182,146,26] };
-      const ids = Object.keys(D).sort(() => Math.random() - .5).slice(0, 5), alt = new Set(ids), none = new Set(), found = new Set(); let left = 45, flash = 0, over = false;
+      const ids = shuffle(Object.keys(D)).slice(0, 5), alt = new Set(ids), none = new Set(), found = new Set(); let left = 45, flash = 0, over = false;
       const paint = (g, A) => { const R = (c,x,y,w,h) => { g.fillStyle = c; g.fillRect(x,y,w,h); }, Ci = (c,x,y,r) => { g.fillStyle = c; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); };
         R('#bfe3f7',0,0,300,220); R('#86cc73',0,180,300,40); R('#e4dcc8',0,192,300,14);
         Ci(A.has('sun') ? '#f08a24' : '#f5c542', 250, 36, 16);
@@ -923,12 +929,12 @@ function fitScalers() {
 }
 function openPuzzle() {
   const board = $('#board'); board.innerHTML = ''; board.classList.remove('done');
-  let order; do { order = [...Array(TOTAL).keys()].sort(() => Math.random() - .5); } while (order.every((v,i) => v === i));
-  const tiles = []; let sel = null;
+  let order; do { order = shuffle([...Array(TOTAL).keys()]); } while (order.every((v,i) => v === i));
+  const tiles = [], paper = buildPaper(); let sel = null;
   const place = t => { t.el.style.left = (t.slot % COLS) * TW + 'px'; t.el.style.top = Math.floor(t.slot / COLS) * TH + 'px'; };
   for (let home = 0; home < TOTAL; home++) {
     const el = document.createElement('div'); el.className = 'tile';
-    const p = buildPaper(); p.style.left = -(home % COLS) * TW + 'px'; p.style.top = -Math.floor(home / COLS) * TH + 'px'; el.appendChild(p);
+    const p = paper.cloneNode(true); p.style.left = -(home % COLS) * TW + 'px'; p.style.top = -Math.floor(home / COLS) * TH + 'px'; el.appendChild(p);
     const t = { el, home, slot: order[home] }; tiles.push(t); place(t); board.appendChild(el);
     el.onclick = () => {
       if (board.classList.contains('done')) return;
@@ -945,12 +951,12 @@ function showFinal() {
   closeOv('#puzzle'); S.done = true; clearSave();
   const fp = $('#finalPaper'); fp.innerHTML = ''; fp.appendChild(buildPaper());
   const ok = S.guess === STORY.answer;
-  const extra = Math.max(0, S.scraps.size - NEED) * 20, bonus = (ok ? 50 + (TOTAL - S.guessAt) * 15 : 0) + extra;
+  const more = Math.max(0, S.scraps.size - NEED), extra = more * 20, guessBonus = ok ? 50 + (TOTAL - S.guessAt) * 15 : 0;
   const sec = Math.round((performance.now() - S.t0) / 1000);
   $('#score').innerHTML = `<span>1면 완성 <b>100</b></span>
-    <span>헤드라인 추리 ${S.guess === null ? '미제출' : ok ? `적중 (조각 ${S.guessAt}개 시점)` : '빗나감'} <b>+${bonus - extra}</b></span>
+    <span>헤드라인 추리 ${S.guess === null ? '미제출' : ok ? `적중 (조각 ${S.guessAt}개 시점)` : '빗나감'} <b>+${guessBonus}</b></span>
     <span>취재 시간 <b>${Math.floor(sec/60)}분 ${sec%60}초</b></span>
-    <span>추가 조각 ${Math.max(0, S.scraps.size - NEED)}장 <b>+${extra}</b></span><span>총점 <b>${100 + bonus}</b></span>
+    <span>추가 조각 ${more}장 <b>+${extra}</b></span><span>총점 <b>${100 + guessBonus + extra}</b></span>
     <button class="btn" onclick="location.reload()">처음으로</button>`;
   fitScalers(); openOv('#final');
 }
@@ -978,8 +984,12 @@ scene.add(sun);
 
 const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 const colliders = [];   // {x0,x1,z0,z1}
+const GEO = new Map(), MAT = new Map();   // 같은 크기·같은 색은 한 번만 만들어 공유
 function box(w, h, d, color, x=0, y=0, z=0, parent=scene) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+  const gk = w + ',' + h + ',' + d;
+  if (!GEO.has(gk)) GEO.set(gk, new THREE.BoxGeometry(w, h, d));
+  if (!MAT.has(color)) MAT.set(color, new THREE.MeshLambertMaterial({ color }));
+  const m = new THREE.Mesh(GEO.get(gk), MAT.get(color));
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 function solid(x, z, w, d) { colliders.push({ x0:x-w/2, x1:x+w/2, z0:z-d/2, z1:z+d/2 }); }
@@ -1062,10 +1072,17 @@ function npc(id, name, x, z, look, face, talk) {
   const mark = new THREE.Group(); mark.position.y = 2.95; ch.add(mark);
   const marks = { new:label('!', { size:0.6, bg:'#f5c542', fg:'#1b1d22' }), todo:label('?', { size:0.6, bg:'#58b7e8', fg:'#fff' }), done:label('✓', { size:0.45, bg:'#4cab57', fg:'#fff' }) };
   Object.values(marks).forEach(m => mark.add(m));
-  npcs.push({ id, name, ch, mark, marks, talk, home:face }); solid(x, z, 0.7, 0.7);
+  npcs.push({ id, name, ch, mark, marks, talk }); solid(x, z, 0.7, 0.7);
 }
-const talkedTo = id => S.talked.has(id);
-function updateMarks() { npcs.forEach(n => { const st = npcState(n.id); Object.entries(n.marks).forEach(([k, m]) => m.visible = k === st); }); }
+/* 퀘스트 주민: 조각 번호·미니게임은 QUEST에서 가져온다.
+   done = 조각을 준 뒤 대사, retry = 다시 도전 권유, first = 첫 대화, memo = 취재 수첩 기록 */
+function questNpc(id, name, x, z, look, face, { done, retry, first, memo }) {
+  const [scrap, game] = QUEST[id], play = () => openMini(game, () => giveScrap(scrap));
+  npc(id, name, x, z, look, face, () => S.scraps.has(scrap) ? { lines:[done] }
+    : S.talked.has(id) ? { lines:[retry], end:play }
+    : { lines:first, end: () => { note(name, memo); play(); } });
+}
+function updateMarks() { for (const n of npcs) { const st = npcState(n.id); for (const k in n.marks) n.marks[k].visible = k === st; } }
 
 npc('kiosk', '가판대 주인', -1.2, 7.2, { shirt:0x4f7d5c, hair:0x8a8a8a, pants:0x4a4a4a }, 0, () => S.scraps.size === TOTAL
   ? { lines:['다 모았구먼! 얼른 편집국 책상으로 가져가 봐.'] }
@@ -1073,110 +1090,86 @@ npc('kiosk', '가판대 주인', -1.2, 7.2, { shirt:0x4f7d5c, hair:0x8a8a8a, pan
       '주워 간 사람들이 그냥은 안 내줄 거야. 다들 내기를 좋아하거든. 이겨서 받아 와!', '그리고 광장엔 뜬소문도 많으니 가려 듣고.', '다 모으면 저쪽 편집국 책상에서 맞춰 보라고.'],
       end: () => note('가판대 주인', '호외 조각은 총 12장, 8장 이상이면 1면 복원 가능. 주민들 말은 가려 들을 것.') });
 
-npc('chef', '김밥집 사장', -12, -8.6, { shirt:0xffffff, hair:0x2a2a2a, pants:0x2a2a2a, hat:0xffffff }, 0, () => S.scraps.has(1)
-  ? { lines:['덕분에 점심 장사 잘 넘겼어! 기사 잘 써 줘.'] }
-  : talkedTo('chef')
-  ? { lines:['다시 도와줄 텐가? 주문 순서만 잘 외우면 돼.'], end: () => openMini('kimbap', () => giveScrap(1)) }
-  : { lines:['기자 양반이야? 마침 잘 왔네.', '요즘 점심시간만 되면 줄이 가게 밖까지 서. 개업하고 처음 있는 일이야.', '구청에서 뭘 시작한 뒤부터 그래. 손님들이 밥값을 반만 낸다니까?', '가게 앞에 날아온 종이? 있지. 근데 지금 주문이 밀려서 정신이 없어.', '주문 좀 같이 받아 줘. 다섯 줄 중에 세 줄만 제대로 말면 그 종이 줄게!'],
-      end: () => { note('김밥집 사장', '점심 손님이 급증. 구청이 뭔가 시작한 뒤부터 손님이 밥값을 절반만 낸다.'); openMini('kimbap', () => giveScrap(1)); } });
+questNpc('chef', '김밥집 사장', -12, -8.6, { shirt:0xffffff, hair:0x2a2a2a, pants:0x2a2a2a, hat:0xffffff }, 0, {
+  done:'덕분에 점심 장사 잘 넘겼어! 기사 잘 써 줘.',
+  retry:'다시 도와줄 텐가? 주문 순서만 잘 외우면 돼.',
+  first:['기자 양반이야? 마침 잘 왔네.', '요즘 점심시간만 되면 줄이 가게 밖까지 서. 개업하고 처음 있는 일이야.', '구청에서 뭘 시작한 뒤부터 그래. 손님들이 밥값을 반만 낸다니까?', '가게 앞에 날아온 종이? 있지. 근데 지금 주문이 밀려서 정신이 없어.', '주문 좀 같이 받아 줘. 다섯 줄 중에 세 줄만 제대로 말면 그 종이 줄게!'],
+  memo:'점심 손님이 급증. 구청이 뭔가 시작한 뒤부터 손님이 밥값을 절반만 낸다.' });
 
 npc('student', '고등학생', -9.5, 6.5, { shirt:0x6fa8dc, hair:0x1c1c1c, pants:0x2f3b55 }, 1.2, () => ({ lines:['기자님! 요즘 광장에 사람 많아진 거 아세요?', '제 친구가 그러는데, 유명 아이돌이 여기서 뮤직비디오를 찍었대요!', '그래서 팬들이 몰려오는 거라던데… 저도 직접 본 건 아니에요.', '아무튼 덕분에 저희도 점심에 광장 나와서 사 먹어요. 싸거든요.', '신문 조각이요? 학교 벽에 매달려 계신 암벽등반가 분이 뭘 봤다던데요.'],
   end: () => note('고등학생', '아이돌이 광장에서 촬영해 사람이 몰린다고 함(친구에게 들은 말). 학생들도 점심을 광장에서 싸게 사 먹는다.') }));
 
-npc('climber', '암벽등반가', -10, 10.5, { shirt:0xe2572b, hair:0x2a2a2a, pants:0x333333, hat:0xf5c542 }, 0.6, () => S.scraps.has(5)
-  ? { lines:['맨몸으로 옥상까지! 자네, 기자 그만두고 등반 해 볼 생각 없나?'] }
-  : talkedTo('climber')
-  ? { lines:['다시 붙어 볼 텐가? 힘을 모으는 길이가 전부야.'], end: () => openMini('jump', () => giveScrap(5)) }
-  : { lines:['어이, 기자 양반. 저 위 좀 봐.', '신문 조각 하나가 학교 옥상 깃대에 걸려 펄럭이고 있어. 아까 벽 타다가 봤지.', '내가 가져다주고 싶지만 오늘은 장비 점검 날이라 못 올라가.', '대신 요령을 알려 주지. 난간을 발판 삼아, 힘을 모았다가 한 번에 뛰는 거야. 헛디디면 아래로 떨어지니 조심하고.', '참, 위에서 내려다보면 점심때마다 광장 식당 앞이 개미 떼처럼 바글바글하더군.'],
-      end: () => { note('암벽등반가', '높은 데서 보면 점심때마다 광장 식당 앞에 사람이 몰린다.'); openMini('jump', () => giveScrap(5)); } });
+questNpc('climber', '암벽등반가', -10, 10.5, { shirt:0xe2572b, hair:0x2a2a2a, pants:0x333333, hat:0xf5c542 }, 0.6, {
+  done:'맨몸으로 옥상까지! 자네, 기자 그만두고 등반 해 볼 생각 없나?',
+  retry:'다시 붙어 볼 텐가? 힘을 모으는 길이가 전부야.',
+  first:['어이, 기자 양반. 저 위 좀 봐.', '신문 조각 하나가 학교 옥상 깃대에 걸려 펄럭이고 있어. 아까 벽 타다가 봤지.', '내가 가져다주고 싶지만 오늘은 장비 점검 날이라 못 올라가.', '대신 요령을 알려 주지. 난간을 발판 삼아, 힘을 모았다가 한 번에 뛰는 거야. 헛디디면 아래로 떨어지니 조심하고.', '참, 위에서 내려다보면 점심때마다 광장 식당 앞이 개미 떼처럼 바글바글하더군.'],
+  memo:'높은 데서 보면 점심때마다 광장 식당 앞에 사람이 몰린다.' });
 
-npc('hunter', '사냥꾼', 8, -4, { shirt:0x5a6b3a, hair:0x4a3222, pants:0x4a3b2a, hat:0x6b4426 }, 0, () => S.scraps.has(6)
-  ? { lines:['허, 그 솜씨면 나보다 낫군. 황금새는 다시 풀어 줬네.'] }
-  : talkedTo('hunter')
-  ? { lines:['황금새가 또 저 위를 돌고 있어. 다시 해 볼 텐가?'], end: () => openMini('bird', () => giveScrap(6)) }
-  : { lines:['쉿. 저 하늘 보이나?', '황금빛 새 한 마리가 신문 조각을 물고 날아갔어. 하필 거대한 대머리독수리 떼 한가운데로 말이야.', '독수리는 보호종이라 건드리면 안 돼. 나도 요즘은 총 대신 이 잠자리채만 들고 다니지.', '채를 빌려주겠네. 독수리는 피하고 황금새만 다섯 번 낚아채면 조각을 떨어뜨릴 거야.', '아이돌? 석 달을 이 광장에서 새만 봤는데 그런 건 본 적 없네. 점심때 줄 선 직장인이라면 몰라도.'],
-      end: () => { note('사냥꾼', '석 달째 광장에 있었지만 아이돌은 본 적 없음. 점심시간에 줄 선 직장인이 많다.'); openMini('bird', () => giveScrap(6)); } });
+questNpc('hunter', '사냥꾼', 8, -4, { shirt:0x5a6b3a, hair:0x4a3222, pants:0x4a3b2a, hat:0x6b4426 }, 0, {
+  done:'허, 그 솜씨면 나보다 낫군. 황금새는 다시 풀어 줬네.',
+  retry:'황금새가 또 저 위를 돌고 있어. 다시 해 볼 텐가?',
+  first:['쉿. 저 하늘 보이나?', '황금빛 새 한 마리가 신문 조각을 물고 날아갔어. 하필 거대한 대머리독수리 떼 한가운데로 말이야.', '독수리는 보호종이라 건드리면 안 돼. 나도 요즘은 총 대신 이 잠자리채만 들고 다니지.', '채를 빌려주겠네. 독수리는 피하고 황금새만 다섯 번 낚아채면 조각을 떨어뜨릴 거야.', '아이돌? 석 달을 이 광장에서 새만 봤는데 그런 건 본 적 없네. 점심때 줄 선 직장인이라면 몰라도.'],
+  memo:'석 달째 광장에 있었지만 아이돌은 본 적 없음. 점심시간에 줄 선 직장인이 많다.' });
 
-npc('kid', '어린아이', -7.5, -4, { shirt:0xffd24d, hair:0x3a2a1c, pants:0x4a7bd0, scale:0.68 }, 0.8, () => S.scraps.has(7)
-  ? { lines:['고마워요! 이제 점심 사 먹으러 갈 거예요.'] }
-  : talkedTo('kid')
-  ? { lines:['동전이 아직 골목에 굴러다녀요. 한 번만 더요!'], end: () => openMini('run', () => giveScrap(7)) }
-  : { lines:['으앙, 기자님! 저금통을 떨어뜨렸어요.', '동전이 골목길로 전부 굴러가 버렸어요. 점심 사 먹으려고 모은 건데…', '요즘은 김밥이 반값이라 동전 몇 개면 되거든요. 그래서 금방 모았는데.', '서른 개만 주워다 주세요! 그럼 제가 주운 이 신문 조각 드릴게요.'],
-      end: () => { note('어린아이', '요즘 광장 식당 점심이 반값이라 아이 용돈으로도 사 먹을 수 있다.'); openMini('run', () => giveScrap(7)); } });
+questNpc('kid', '어린아이', -7.5, -4, { shirt:0xffd24d, hair:0x3a2a1c, pants:0x4a7bd0, scale:0.68 }, 0.8, {
+  done:'고마워요! 이제 점심 사 먹으러 갈 거예요.',
+  retry:'동전이 아직 골목에 굴러다녀요. 한 번만 더요!',
+  first:['으앙, 기자님! 저금통을 떨어뜨렸어요.', '동전이 골목길로 전부 굴러가 버렸어요. 점심 사 먹으려고 모은 건데…', '요즘은 김밥이 반값이라 동전 몇 개면 되거든요. 그래서 금방 모았는데.', '서른 개만 주워다 주세요! 그럼 제가 주운 이 신문 조각 드릴게요.'],
+  memo:'요즘 광장 식당 점심이 반값이라 아이 용돈으로도 사 먹을 수 있다.' });
 
-npc('angler', '낚시꾼', -3, 0, { shirt:0x4a8fa8, hair:0x8a8a8a, pants:0x5a5a4a, hat:0xd8c7a8 }, Math.PI/2, () => S.scraps.has(8)
-  ? { lines:['분수대에서 신문을 낚다니. 오늘 조과는 자네 몫이야.'] }
-  : talkedTo('angler')
-  ? { lines:['찌를 잘 봐. 초록 구간에 들어올 때 채는 거야.'], end: () => openMini('fish', () => giveScrap(8)) }
-  : { lines:['어허, 조용. 입질 온다.', '…물고기는 아니고, 신문 조각이 분수에 빠졌어. 물에 불어서 한 번에는 안 올라와.', '다섯 번 던져서 세 번은 걸어야 온전히 건질 수 있겠구먼. 자네가 해 보게.', '석 달 전만 해도 점심때 이 분수대엔 나 혼자였는데, 요즘은 도시락 든 사람들로 자리가 없어.'],
-      end: () => { note('낚시꾼', '석 달 전에는 한산하던 분수대가 요즘 점심때는 사람으로 가득하다.'); openMini('fish', () => giveScrap(8)); } });
+questNpc('angler', '낚시꾼', -3, 0, { shirt:0x4a8fa8, hair:0x8a8a8a, pants:0x5a5a4a, hat:0xd8c7a8 }, Math.PI/2, {
+  done:'분수대에서 신문을 낚다니. 오늘 조과는 자네 몫이야.',
+  retry:'찌를 잘 봐. 초록 구간에 들어올 때 채는 거야.',
+  first:['어허, 조용. 입질 온다.', '…물고기는 아니고, 신문 조각이 분수에 빠졌어. 물에 불어서 한 번에는 안 올라와.', '다섯 번 던져서 세 번은 걸어야 온전히 건질 수 있겠구먼. 자네가 해 보게.', '석 달 전만 해도 점심때 이 분수대엔 나 혼자였는데, 요즘은 도시락 든 사람들로 자리가 없어.'],
+  memo:'석 달 전에는 한산하던 분수대가 요즘 점심때는 사람으로 가득하다.' });
 
 
-npc('banker', '은행원', 2.2, -12.2, { shirt:0x2f3b55, hair:0x4a3222, pants:0x1f2738 }, 0, () => S.scraps.has(2)
-  ? { lines:['숫자는 거짓말을 안 하죠. 좋은 기사 부탁드립니다.'] }
-  : talkedTo('banker')
-  ? { lines:['다시 해 보시겠어요? 쌀 때 사서 비쌀 때 파는 겁니다. 말은 쉽죠.'], end: () => openMini('stock', () => giveScrap(2)) }
-  : { lines:['아, 기자님. 저야 숫자밖에 모릅니다만…', '이 골목 가게들 카드 매출이 석 달 사이 40% 가까이 뛰었어요. 대출 금리는 그대로인데 말이죠.', '창구 앞에 떨어져 있던 신문 조각이요? 제가 갖고 있습니다.', '경제 기자시라면 감각을 좀 보여 주시죠. 모의투자로 25초 안에 15% 수익을 내면 드리겠습니다.'],
-      end: () => { note('은행원', '골목 가게 카드 매출이 석 달 사이 약 40% 증가. 대출 금리는 변동 없음.'); openMini('stock', () => giveScrap(2)); } });
+questNpc('banker', '은행원', 2.2, -12.2, { shirt:0x2f3b55, hair:0x4a3222, pants:0x1f2738 }, 0, {
+  done:'숫자는 거짓말을 안 하죠. 좋은 기사 부탁드립니다.',
+  retry:'다시 해 보시겠어요? 쌀 때 사서 비쌀 때 파는 겁니다. 말은 쉽죠.',
+  first:['아, 기자님. 저야 숫자밖에 모릅니다만…', '이 골목 가게들 카드 매출이 석 달 사이 40% 가까이 뛰었어요. 대출 금리는 그대로인데 말이죠.', '창구 앞에 떨어져 있던 신문 조각이요? 제가 갖고 있습니다.', '경제 기자시라면 감각을 좀 보여 주시죠. 모의투자로 25초 안에 15% 수익을 내면 드리겠습니다.'],
+  memo:'골목 가게 카드 매출이 석 달 사이 약 40% 증가. 대출 금리는 변동 없음.' });
 
-npc('officer', '구청 주무관', 11, -8.6, { shirt:0x9bb37a, hair:0x2a2a2a, pants:0x4a4a3a }, 0, () => S.scraps.has(3)
-  ? { lines:['대형마트요? 접수된 신청도 없습니다. 그건 소문이에요.'] }
-  : talkedTo('officer')
-  ? { lines:['서류가 또 쌓였네요. 다시 도와주시겠어요?'], end: () => openMini('stamp', () => giveScrap(3)) }
-  : { lines:['취재 나오셨어요? ‘반값 점심 거리’ 때문이시죠.', '평일 점심에 참여 식당에서 식사하면 구청이 음식값 절반을 지원합니다. 9월에 시작했어요.', '참, 대형마트가 들어온다는 소문이 도는데 사실이 아닙니다. 접수된 신청도 없어요.', '민원실에 누가 맡기고 간 신문 조각이 있긴 한데… 보시다시피 신청 서류가 산더미라서요.', '심사 좀 거들어 주세요. 30초 동안 8점 넘기시면 바로 찾아 드리겠습니다.'],
-      end: () => { note('구청 주무관', '‘반값 점심 거리’: 9월 시작, 구청이 점심값 절반 지원. 대형마트 입점설은 사실무근.'); openMini('stamp', () => giveScrap(3)); } });
+questNpc('officer', '구청 주무관', 11, -8.6, { shirt:0x9bb37a, hair:0x2a2a2a, pants:0x4a4a3a }, 0, {
+  done:'대형마트요? 접수된 신청도 없습니다. 그건 소문이에요.',
+  retry:'서류가 또 쌓였네요. 다시 도와주시겠어요?',
+  first:['취재 나오셨어요? ‘반값 점심 거리’ 때문이시죠.', '평일 점심에 참여 식당에서 식사하면 구청이 음식값 절반을 지원합니다. 9월에 시작했어요.', '참, 대형마트가 들어온다는 소문이 도는데 사실이 아닙니다. 접수된 신청도 없어요.', '민원실에 누가 맡기고 간 신문 조각이 있긴 한데… 보시다시피 신청 서류가 산더미라서요.', '심사 좀 거들어 주세요. 30초 동안 8점 넘기시면 바로 찾아 드리겠습니다.'],
+  memo:'‘반값 점심 거리’: 9월 시작, 구청이 점심값 절반 지원. 대형마트 입점설은 사실무근.' });
 
-npc('grandpa', '벤치 할아버지', 4.5, 6.1, { shirt:0x8d6e9c, hair:0xdddddd, pants:0x5a5a5a }, 0, () => S.scraps.has(4)
-  ? { lines:['허허, 오랜만에 재미있게 뒀구먼. 또 놀러 와.'] }
-  : talkedTo('grandpa')
-  ? { lines:['한 판 더 할 텐가? 이번엔 소문 칸을 잘 피해 보라고.'], end: () => openMini('board', () => giveScrap(4)) }
-  : { lines:['허허, 젊은이. 내가 들은 얘기가 있는데 말이야.', '저기 공터에 대형마트가 들어온다는구먼. 그래서 골목 가게들이 다 망한다고들 해.', '…누구한테 들었냐고? 그게, 경로당에서 누가 그러던데.', '종이 쪼가리? 아, 이거 말인가. 분수대에서 주웠지.', '그냥은 못 주지! 나랑 보드게임 한 판 해서 16점을 넘기면 주겠네.'],
-      end: () => { note('벤치 할아버지', '대형마트가 들어와 골목 가게가 망한다고 함(경로당에서 들은 말).'); openMini('board', () => giveScrap(4)); } });
+questNpc('grandpa', '벤치 할아버지', 4.5, 6.1, { shirt:0x8d6e9c, hair:0xdddddd, pants:0x5a5a5a }, 0, {
+  done:'허허, 오랜만에 재미있게 뒀구먼. 또 놀러 와.',
+  retry:'한 판 더 할 텐가? 이번엔 소문 칸을 잘 피해 보라고.',
+  first:['허허, 젊은이. 내가 들은 얘기가 있는데 말이야.', '저기 공터에 대형마트가 들어온다는구먼. 그래서 골목 가게들이 다 망한다고들 해.', '…누구한테 들었냐고? 그게, 경로당에서 누가 그러던데.', '종이 쪼가리? 아, 이거 말인가. 분수대에서 주웠지.', '그냥은 못 주지! 나랑 보드게임 한 판 해서 16점을 넘기면 주겠네.'],
+  memo:'대형마트가 들어와 골목 가게가 망한다고 함(경로당에서 들은 말).' });
 
 npc('editor', '데스크', 13.8, 10, { shirt:0x1b1d22, hair:0x5a4632, pants:0x1b1d22 }, -Math.PI/2, () => S.scraps.size < NEED
   ? { lines:[`조각은 ${S.scraps.size}장인가. 최소 ${NEED}장은 있어야 1면을 복원할 수 있어.`, S.guess === null ? '감이 잡히면 헤드라인 추리부터 내 봐. 일찍 맞힐수록 높이 쳐 주지. (G 키)' : '추리는 받았네. 맞았는지는 1면을 맞춰 보면 알겠지.'] }
   : { lines:[S.scraps.size === TOTAL ? '열두 장을 전부 모아 왔군! 대단해.' : `${S.scraps.size}장이면 됐어. 빈 곳은 복구된 서버 파일로 메우지. 더 모아 오면 점수는 더 쳐 주겠네.`, S.guess === null ? '맞추기 전에, 자네가 생각하는 헤드라인부터 들어 보지.' : '자, 책상 위에 펼쳐 놓고 맞춰 보자고.'],
       end: () => { const go = () => openGuess(openPuzzle); S.scraps.size === TOTAL ? go() : ask(`지금 ${S.scraps.size}장으로 1면을 맞출까요? 남은 조각은 1장당 보너스 20점입니다.`, '지금 맞추기', '더 모으기', go); } });
 
-npc('keeper', '공원 관리인', 2, 12.5, { shirt:0x6b8e4e, hair:0x4a3222, pants:0x4a4a3a, hat:0x8a6f4d }, 0, () => S.scraps.has(9)
-  ? { lines:['화단이 조용해졌어. 고맙네!'] }
-  : talkedTo('keeper')
-  ? { lines:['두더지 녀석들이 또 올라왔어. 다시 부탁하네!'], end: () => openMini('mole', () => giveScrap(9)) }
-  : { lines:['아이고, 기자 양반. 화단 좀 보게.', '두더지 떼가 신문 조각을 굴속으로 끌고 들어갔어. 올라올 때마다 쫓아내면 내놓을 거야.', '단, 고슴도치는 건드리지 말게. 걔들은 화단 지킴이라고.', '요즘은 점심때만 지나면 쓰레기통이 도시락 용기로 넘쳐. 석 달 전엔 이러지 않았는데 말이야.'],
-      end: () => { note('공원 관리인', '석 달 전과 달리 점심 뒤에는 쓰레기통이 도시락 용기로 넘친다.'); openMini('mole', () => giveScrap(9)); } });
+questNpc('keeper', '공원 관리인', 2, 12.5, { shirt:0x6b8e4e, hair:0x4a3222, pants:0x4a4a3a, hat:0x8a6f4d }, 0, {
+  done:'화단이 조용해졌어. 고맙네!',
+  retry:'두더지 녀석들이 또 올라왔어. 다시 부탁하네!',
+  first:['아이고, 기자 양반. 화단 좀 보게.', '두더지 떼가 신문 조각을 굴속으로 끌고 들어갔어. 올라올 때마다 쫓아내면 내놓을 거야.', '단, 고슴도치는 건드리지 말게. 걔들은 화단 지킴이라고.', '요즘은 점심때만 지나면 쓰레기통이 도시락 용기로 넘쳐. 석 달 전엔 이러지 않았는데 말이야.'],
+  memo:'석 달 전과 달리 점심 뒤에는 쓰레기통이 도시락 용기로 넘친다.' });
 
-npc('hustler', '야바위꾼', -6.5, 3.5, { shirt:0x7b3fa0, hair:0x1b1d22, pants:0x2a2a2a, hat:0x1b1d22 }, 1, () => S.scraps.has(10)
-  ? { lines:['쳇, 눈이 좋구먼. 오늘 장사는 접어야겠어.'] }
-  : talkedTo('hustler')
-  ? { lines:['한 판 더? 이번엔 손이 더 빠를 거야.'], end: () => openMini('shell', () => giveScrap(10)) }
-  : { lines:['어이, 거기 기자 양반! 구경만 하지 말고 한 판 하지.', '컵 세 개, 조각은 하나. 세 판 중 두 판 맞히면 이 신문 조각은 자네 거야.', '아, 그리고 좋은 정보 하나. 은행 대출 금리가 확 내려서 너도나도 가게를 차린다더군.', '…어디서 들었냐고? 그런 건 묻는 게 아니야. 자, 컵 잘 봐!'],
-      end: () => { note('야바위꾼', '대출 금리가 내려 창업이 늘었다고 함(출처는 밝히지 않음).'); openMini('shell', () => giveScrap(10)); } });
+questNpc('hustler', '야바위꾼', -6.5, 3.5, { shirt:0x7b3fa0, hair:0x1b1d22, pants:0x2a2a2a, hat:0x1b1d22 }, 1, {
+  done:'쳇, 눈이 좋구먼. 오늘 장사는 접어야겠어.',
+  retry:'한 판 더? 이번엔 손이 더 빠를 거야.',
+  first:['어이, 거기 기자 양반! 구경만 하지 말고 한 판 하지.', '컵 세 개, 조각은 하나. 세 판 중 두 판 맞히면 이 신문 조각은 자네 거야.', '아, 그리고 좋은 정보 하나. 은행 대출 금리가 확 내려서 너도나도 가게를 차린다더군.', '…어디서 들었냐고? 그런 건 묻는 게 아니야. 자, 컵 잘 봐!'],
+  memo:'대출 금리가 내려 창업이 늘었다고 함(출처는 밝히지 않음).' });
 
-npc('granny', '바둑 두는 할머니', 6.8, 2.2, { shirt:0xd98ca8, hair:0xeeeeee, pants:0x6a5a7a }, -0.6, () => S.scraps.has(11)
-  ? { lines:['호호, 오랜만에 져 봤네. 또 두러 와요.'] }
-  : talkedTo('granny')
-  ? { lines:['한 판 더 둘 텐가? 이번엔 안 봐줘요.'], end: () => openMini('omok', () => giveScrap(11)) }
-  : { lines:['어머, 젊은 기자님. 오목 둘 줄 알아요?', '이 신문 조각은 내 바둑판 밑에 깔려 있던 건데, 나를 이기면 줄게요.', '우리 아들 내외가 저기서 문구점을 하는데, 식당도 아닌데 요새 손님이 늘었대요.', '점심 먹으러 나온 사람들이 들렀다 간다나. 자, 흑이 먼저예요.'],
-      end: () => { note('바둑 두는 할머니', '식당이 아닌 문구점도 손님이 늘었다. 점심 먹으러 나온 사람들이 들른다.'); openMini('omok', () => giveScrap(11)); } });
+questNpc('granny', '바둑 두는 할머니', 6.8, 2.2, { shirt:0xd98ca8, hair:0xeeeeee, pants:0x6a5a7a }, -0.6, {
+  done:'호호, 오랜만에 져 봤네. 또 두러 와요.',
+  retry:'한 판 더 둘 텐가? 이번엔 안 봐줘요.',
+  first:['어머, 젊은 기자님. 오목 둘 줄 알아요?', '이 신문 조각은 내 바둑판 밑에 깔려 있던 건데, 나를 이기면 줄게요.', '우리 아들 내외가 저기서 문구점을 하는데, 식당도 아닌데 요새 손님이 늘었대요.', '점심 먹으러 나온 사람들이 들렀다 간다나. 자, 흑이 먼저예요.'],
+  memo:'식당이 아닌 문구점도 손님이 늘었다. 점심 먹으러 나온 사람들이 들른다.' });
 
-npc('detective', '형사', -3.5, -9, { shirt:0xb59a6a, hair:0x2a2a2a, pants:0x3a3a3a, hat:0x6b5a3a }, 0, () => S.scraps.has(12)
-  ? { lines:['관찰력이 좋군. 기자 그만두면 우리 서로 오게.'] }
-  : talkedTo('detective')
-  ? { lines:['사진을 다시 보겠나? 다섯 군데야.'], end: () => openMini('diff', () => giveScrap(12)) }
-  : { lines:['기자인가. 마침 눈 좋은 사람이 필요했어.', '광장 CCTV 사진 두 장이 있는데 어딘가 다르단 말이지. 다른 곳 다섯 군데를 찾아 주면, 증거물로 보관 중인 신문 조각을 넘겨주지.', '그리고 대형마트 입점설 말인데, 퍼뜨린 사람을 추적해 봤지만 출처가 없어. 전형적인 헛소문이야.'],
-      end: () => { note('형사', '대형마트 입점설은 추적해도 출처가 없는 헛소문.'); openMini('diff', () => giveScrap(12)); } });
-
-/* 바닥에 떨어진 조각 */
-const scrapTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; const g = c.getContext('2d');
-  g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, 64, 80); g.fillStyle = '#0b2a5b'; g.fillRect(6, 6, 40, 10);
-  g.fillStyle = '#555'; for (let y = 24; y < 74; y += 7) g.fillRect(6, y, 30 + Math.random() * 22, 3);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const worldScraps = [].map(([id, x, z]) => {
-  const g = new THREE.Group(); g.position.set(x, 0, z);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.88), new THREE.MeshBasicMaterial({ map:scrapTex, side:THREE.DoubleSide })); m.position.y = 1; g.add(m);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 24), new THREE.MeshBasicMaterial({ color:0xf5c542, transparent:true, opacity:.8 }));
-  ring.rotation.x = -Math.PI/2; ring.position.y = 0.1; g.add(ring); scene.add(g); return { id, g, m, ring };
-});
+questNpc('detective', '형사', -3.5, -9, { shirt:0xb59a6a, hair:0x2a2a2a, pants:0x3a3a3a, hat:0x6b5a3a }, 0, {
+  done:'관찰력이 좋군. 기자 그만두면 우리 서로 오게.',
+  retry:'사진을 다시 보겠나? 다섯 군데야.',
+  first:['기자인가. 마침 눈 좋은 사람이 필요했어.', '광장 CCTV 사진 두 장이 있는데 어딘가 다르단 말이지. 다른 곳 다섯 군데를 찾아 주면, 증거물로 보관 중인 신문 조각을 넘겨주지.', '그리고 대형마트 입점설 말인데, 퍼뜨린 사람을 추적해 봤지만 출처가 없어. 전형적인 헛소문이야.'],
+  memo:'대형마트 입점설은 추적해도 출처가 없는 헛소문.' });
 
 /* 입력 */
 /* 한글 입력 상태에서도 같은 키로 인식하도록 글자가 아니라 키 위치(e.code)로 판단한다 */
@@ -1214,11 +1207,12 @@ function blocked(x, z) { const r = 0.35; if (Math.abs(x) > 21 || Math.abs(z) > 2
   return colliders.some(c => x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r); }
 
 /* 루프 */
-const clock = new THREE.Clock(); let walkT = 0;
+const clock = new THREE.Clock(), promptEl = $('#prompt'); let walkT = 0, promptFor;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const free = !busy();   // 한 프레임에 한 번만 확인
   let dx = 0, dz = 0;
-  if (!busy()) {
+  if (free) {
     let u = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0), r = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
     if (joy.x || joy.y) { r = joy.x; u = -joy.y; }
     if (u || r) { moveTarget = null; dx = r - u; dz = -r - u; }
@@ -1234,16 +1228,14 @@ function tick() {
   } else swing(player, 0, 0);
 
   // NPC
-  nearNpc = null; let best = 2.1;
-  npcs.forEach(n => { const d = n.ch.position.distanceTo(player.position);
+  nearNpc = null; let best = 2.1; const markY = 2.95 + Math.sin(t * 4) * 0.08;   // 표시 흔들림은 모두 같으니 한 번만 계산
+  for (const n of npcs) { const d = n.ch.position.distanceTo(player.position);
     if (d < best) { best = d; nearNpc = n; }
-    n.ch.position.y = Math.abs(Math.sin(t * 2 + n.ch.userData.phase)) * 0.04; n.mark.position.y = 2.95 + Math.sin(t * 4) * 0.08; });
-  const pr = $('#prompt');
-  if (nearNpc && !busy()) { pr.textContent = `${TOUCH ? '💬 ' : 'E  '}${nearNpc.name}와 대화`; pr.style.display = 'block'; } else pr.style.display = 'none';
-
-  // 조각
-  worldScraps.forEach(s => { if (!s.g.visible) return; s.m.rotation.y = t * 1.6; s.m.position.y = 1 + Math.sin(t * 2.5 + s.id) * 0.15; s.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
-    if (S.started && s.g.position.distanceTo(player.position) < 1) { s.g.visible = false; giveScrap(s.id); } });
+    n.ch.position.y = Math.abs(Math.sin(t * 2 + n.ch.userData.phase)) * 0.04; n.mark.position.y = markY; }
+  const want = free ? nearNpc : null;   // 대화 버튼은 대상이 바뀔 때만 DOM을 건드린다
+  if (want !== promptFor) { promptFor = want;
+    if (want) promptEl.textContent = `${TOUCH ? '💬 ' : 'E  '}${want.name}와 대화`;
+    promptEl.style.display = want ? 'block' : 'none'; }
 
   camera.position.copy(player.position).add(CAM_OFF); camera.lookAt(player.position.x, 0.8, player.position.z);
   renderer.render(scene, camera); requestAnimationFrame(tick);
@@ -1265,8 +1257,8 @@ if (SAVED) {
   $('#btnStart').onclick = () => ask(`처음부터 시작하면 저장된 진행(조각 ${SAVED.scraps.length}장)이 지워집니다.`, '처음부터', '취소', () => { clearSave(); openStory(); });
 }
 setInterval(saveGame, 5000);
-addEventListener('pagehide', saveGame);
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+addEventListener('pagehide', () => saveGame(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(true); });
 const ready = () => setTimeout(() => { $('#loading').hidden = true; $('#menu').hidden = false; }, 900);
 document.readyState === 'complete' ? ready() : addEventListener('load', ready);
 renderHud(); tick();
