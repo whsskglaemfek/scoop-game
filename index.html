@@ -114,6 +114,27 @@
     .kings { gap:5px; } .kings button { font-size:25px; } .tiles { grid-template-columns:repeat(2,1fr); } .rt { font-size:12.5px; } .hole { height:78px; }
     #score { font-size:13px; gap:8px 12px; padding:8px 10px; } #final .head div { font-size:12px; } #story .st { font-size:17px; }
   }
+  /* 조작 방법 */
+  .ctl { display:grid; grid-template-columns:auto 1fr; gap:10px 14px; align-items:center; text-align:left; margin:6px 0 4px; font-size:14px; word-break:keep-all; }
+  .ctl dt { font-weight:800; color:var(--navy); white-space:nowrap; }
+  .ctl dd { margin:0; color:#3a3f4d; line-height:1.5; }
+  kbd { display:inline-block; min-width:24px; padding:2px 7px; margin:1px 1px; border:1px solid #c9cedb; border-bottom-width:3px; border-radius:6px; background:#fff;
+        font-family:var(--sans); font-size:12.5px; font-weight:800; text-align:center; color:#1b1d22; }
+  .ctlnote { background:#f5f6f9; border-radius:10px; padding:10px 12px; font-size:13px; color:#5a6072; margin-top:12px; line-height:1.5; word-break:keep-all; }
+  #ctrlOv .panel { width:min(480px,100%); }
+  /* 미니게임용 조이스틱 (터치 기기에서만) */
+  .mjoy { position:relative; width:132px; height:132px; margin:12px auto 0; border-radius:50%; background:#eceef3; border:2px solid #c9cedb; touch-action:none; display:none; }
+  .mjoy i { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px; border-radius:50%; background:var(--navy); box-shadow:0 3px 0 #061a3a; pointer-events:none; }
+  @media (pointer:coarse) { .mjoy { display:block; } }
+  /* 미니게임 시작 전 안내 */
+  .mintro { display:flex; flex-direction:column; gap:10px; }
+  .mintro .mi { background:#f5f6f9; border-radius:12px; padding:12px 14px; }
+  .mintro .mi.win { background:#fff3c4; }
+  .mintro .mi .h { display:block; font-size:12px; font-weight:800; color:var(--navy); letter-spacing:1px; margin-bottom:6px; }
+  .mintro .mi.win .h { color:#8a5a00; }
+  .mintro ul { margin:0; padding-left:18px; font-size:15px; line-height:1.6; word-break:keep-all; }
+  .mintro .mi p { margin:0; font-size:16px; font-weight:800; line-height:1.5; word-break:keep-all; }
+  .mintro .lose { font-size:13px; font-weight:600; color:#8a5a00; margin-top:4px; }
   .fbar { position:relative; height:50px; background:#58b7e8; border-radius:10px; overflow:hidden; }
   .fzone { position:absolute; top:0; bottom:0; background:#4cab57; }
   .fmark { position:absolute; top:0; bottom:0; width:6px; margin-left:-3px; background:#c62828; border-radius:3px; }
@@ -262,9 +283,17 @@
     <li>조각은 모두 <b>12장</b>. <b>8장</b>만 모아도 1면을 맞출 수 있고, 더 모으면 1장당 보너스 20점입니다.</li>
     <li>조각을 덜 모은 상태에서 <b>헤드라인을 맞힐수록</b> 점수가 높습니다. 기회는 한 번.</li>
     <li>다 모으면 <b>편집국 책상</b>의 데스크에게 가서 1면을 맞춥니다.</li>
-    <li>이동 WASD·방향키·바닥 클릭, 대화 E·Space, 취재 수첩 N, 추리 G</li>
   </ul>
+  <h2 style="margin-top:16px">조작 방법</h2>
+  <div class="ctlBody"></div>
   <div class="row"><button class="btn" data-close>닫기</button></div>
+</div></div>
+
+<div class="overlay" id="ctrlOv"><div class="panel">
+  <h2>조작 방법</h2>
+  <p class="desc">광장에 들어가기 전에 확인하세요. 시작 화면의 ‘게임 방법’에서도 다시 볼 수 있습니다.</p>
+  <div class="ctlBody"></div>
+  <div class="row"><button class="btn big" id="ctrlGo">광장으로 출발</button></div>
 </div></div>
 
 <div class="overlay" id="askOv" style="z-index:30"><div class="panel">
@@ -513,10 +542,10 @@ const MINI = {
       return () => { over = true; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); };
     } },
 
-  bird: { title:'사냥꾼 — 황금새를 잡아라', desc:'황금새가 신문 조각을 물고 거대 대머리독수리 떼 사이로 달아났습니다. 마우스(또는 방향키)로 잠자리채를 움직여 40초 안에 황금새를 5번 잡으세요. 독수리에 3번 부딪히면 실패.',
+  bird: { title:'사냥꾼 — 황금새를 잡아라', desc:'황금새가 신문 조각을 물고 거대 대머리독수리 떼 사이로 달아났습니다. 마우스나 방향키(모바일은 그림 아래 조이스틱)로 잠자리채를 움직여 40초 안에 황금새를 5번 잡으세요. 독수리에 3번 부딪히면 실패.',
     run(body, finish) {
-      body.innerHTML = '<div class="mstat"></div><canvas width="620" height="360" style="touch-action:none;cursor:none"></canvas>';
-      const [stat, cv] = body.children, g = cv.getContext('2d'), W = 620, H = 360, NEED = 5, cl = (v,a,b) => Math.max(a, Math.min(b, v));
+      body.innerHTML = '<div class="mstat"></div><canvas width="620" height="360" style="touch-action:none;cursor:none"></canvas><div class="mjoy"><i></i></div>';
+      const [stat, cv, jEl] = body.children, J = { x:0, y:0 }, g = cv.getContext('2d'), W = 620, H = 360, NEED = 5, cl = (v,a,b) => Math.max(a, Math.min(b, v));
       const net = { x:W/2, y:H-30, tx:W/2, ty:H-30 }, K = {};
       const V = Array.from({ length:4 }, (_, i) => ({ x:90 + i*145, y:60 + rnd(160), vx:(rnd(2) ? 1 : -1) * (50 + rnd(50)), vy:(rnd(2) ? 1 : -1) * (30 + rnd(40)), s:1 + Math.random() * .35, ph:Math.random() * 6 }));
       const b = { x:W/2, y:50, tx:W/2, ty:50, cool:0 };
@@ -524,7 +553,7 @@ const MINI = {
       let caught = 0, lives = 3, left = 40, inv = 1.5, t = 0, flash = 0, over = false, raf = 0, last = performance.now(); way();
       cv.onpointermove = cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); net.tx = (e.clientX - r.left) / r.width * W; net.ty = (e.clientY - r.top) / r.height * H; };
       const kd = e => { K[kk(e)] = true; }, ku = e => { K[kk(e)] = false; };
-      addEventListener('keydown', kd); addEventListener('keyup', ku);
+      addEventListener('keydown', kd); addEventListener('keyup', ku); makeJoy(jEl, J);
       const vulture = v => { g.save(); g.translate(v.x, v.y); g.scale(v.s * (v.vx < 0 ? -1 : 1), v.s); const f = Math.sin(t*4 + v.ph) * 16;
         g.fillStyle = '#3b2f2a'; g.beginPath(); g.moveTo(-8,-6); g.lineTo(-78,-18-f); g.lineTo(-60,4-f*.4); g.lineTo(-30,12); g.fill();
         g.beginPath(); g.moveTo(8,-6); g.lineTo(70,-22-f); g.lineTo(58,2-f*.4); g.lineTo(26,12); g.fill();
@@ -535,8 +564,10 @@ const MINI = {
         g.fillStyle = '#1b1d22'; g.beginPath(); g.arc(35, -20, 2, 0, 7); g.fill(); g.restore(); };
       const loop = now => { if (over) return; const dt = Math.min((now - last) / 1000, .033); last = now; t += dt; left -= dt; inv -= dt; flash -= dt; b.cool -= dt;
         const kx = (K.arrowright || K.d ? 1 : 0) - (K.arrowleft || K.a ? 1 : 0), ky = (K.arrowdown || K.s ? 1 : 0) - (K.arrowup || K.w ? 1 : 0);
+        const jm = Math.min(1, Math.hypot(J.x, J.y)), useJ = jm && !(kx || ky);
         if (kx || ky) { net.tx = cl(net.x + kx*80, 0, W); net.ty = cl(net.y + ky*80, 0, H); }
-        let dx = net.tx - net.x, dy = net.ty - net.y, d = Math.hypot(dx, dy), sp = 330*dt; if (d > sp) { net.x += dx/d*sp; net.y += dy/d*sp; } else { net.x = net.tx; net.y = net.ty; }
+        else if (useJ) { net.tx = cl(net.x + J.x*80, 0, W); net.ty = cl(net.y + J.y*80, 0, H); }
+        let dx = net.tx - net.x, dy = net.ty - net.y, d = Math.hypot(dx, dy), sp = 330*dt*(useJ ? Math.max(.35, jm) : 1); if (d > sp) { net.x += dx/d*sp; net.y += dy/d*sp; } else { net.x = net.tx; net.y = net.ty; }
         V.forEach(v => { v.x += v.vx*dt; v.y += v.vy*dt + Math.sin(t*1.5 + v.ph) * 12 * dt; if (v.x < 50 || v.x > W-50) { v.vx *= -1; v.x = cl(v.x, 50, W-50); } if (v.y < 35 || v.y > H-35) { v.vy *= -1; v.y = cl(v.y, 35, H-35); }
           if (inv <= 0 && Math.hypot(v.x - net.x, v.y - net.y) < 32*v.s + 14) { lives--; inv = 1.3; flash = .3; } });
         dx = b.tx - b.x; dy = b.ty - b.y; d = Math.hypot(dx, dy); const near = Math.hypot(b.x - net.x, b.y - net.y), bs = (near < 90 ? 270 : 200) * dt;
@@ -720,30 +751,114 @@ const INTRO = [
   ['문제', '편집국 서버는 하필 오늘 점검 중이라 원본을 다시 뽑을 수 없다. 마감은 저녁. 그리고 당신은 1면에 무슨 기사가 실렸는지 읽지 않았다.'],
   ['취재 시작', '광장 사람들은 저마다 조각을 쥐고, 저마다 다른 이야기를 한다. 누구는 아이돌이 왔다 하고, 누구는 대형마트가 들어온다 한다. 조각을 되찾고, 소문 속에서 진짜 뉴스를 가려내라.']
 ];
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const CTRL_HTML = TOUCH ? `
+  <dl class="ctl">
+    <dt>이동</dt><dd>왼쪽 아래 <b>조이스틱</b>을 끌거나, 가고 싶은 <b>바닥을 탭</b></dd>
+    <dt>대화</dt><dd>사람 가까이 가면 뜨는 노란 <b>대화 버튼</b>을 탭 · 대사창을 탭하면 다음 대사</dd>
+    <dt>취재 수첩</dt><dd>오른쪽 위 <b>취재 수첩</b> 버튼: 들은 제보와 모은 조각 확인</dd>
+    <dt>추리</dt><dd>오른쪽 위 <b>헤드라인 추리</b> 버튼: 기회는 한 번</dd>
+    <dt>미니게임</dt><dd>대부분 화면 탭. <b>황금새 잡기</b>는 그림 아래 조이스틱으로 잠자리채를 움직입니다</dd>
+  </dl>
+  <div class="ctlnote">세로 화면을 권장합니다. 미니게임은 시작 전에 하는 법과 통과 조건을 먼저 보여 줍니다.</div>` : `
+  <dl class="ctl">
+    <dt>이동</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> · 가고 싶은 바닥 클릭</dd>
+    <dt>대화</dt><dd>사람 가까이에서 <kbd>E</kbd> <kbd>Space</kbd> <kbd>Enter</kbd> · 대사창 클릭으로도 넘김</dd>
+    <dt>취재 수첩</dt><dd><kbd>N</kbd> 들은 제보와 모은 조각 확인</dd>
+    <dt>추리</dt><dd><kbd>G</kbd> 헤드라인 추리 (기회는 한 번)</dd>
+    <dt>창 닫기</dt><dd><kbd>Esc</kbd></dd>
+    <dt>미니게임</dt><dd>대부분 마우스 클릭. 황금새 잡기는 마우스나 방향키, 동전 달리기·낚시는 <kbd>Space</kbd>도 됩니다</dd>
+  </dl>
+  <div class="ctlnote">미니게임은 시작 전에 하는 법과 통과 조건을 먼저 보여 줍니다.</div>`;
+document.querySelectorAll('.ctlBody').forEach(el => el.innerHTML = CTRL_HTML);
+function openControls() { closeOv('#story'); closeOv('#start'); openOv('#ctrlOv'); }
+$('#ctrlGo').onclick = () => { closeOv('#ctrlOv'); start(); };
+
+/* 터치 조이스틱 공통: el 위에서 끌면 out.x, out.y 가 -1~1 */
+function makeJoy(el, out, onMove) {
+  const knob = el.firstElementChild;
+  const move = e => { const r = el.getBoundingClientRect(), m = r.width * .3; let x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2; const d = Math.hypot(x, y); if (d > m) { x = x/d*m; y = y/d*m; }
+    knob.style.transform = `translate(${x}px,${y}px)`; out.x = Math.abs(x) < 6 ? 0 : x/m; out.y = Math.abs(y) < 6 ? 0 : y/m; onMove && onMove(); };
+  const end = () => { out.x = out.y = 0; knob.style.transform = ''; };
+  el.onpointerdown = e => { e.preventDefault(); el.setPointerCapture(e.pointerId); move(e); };
+  el.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') move(e); };
+  el.onpointerup = el.onpointercancel = end;
+}
+
 function openStory() {
-  let i = 0; const go = () => { closeOv('#story'); start(); };
+  let i = 0; const go = openControls;
   const draw = () => { $('#story .sn').textContent = INTRO[i][0]; $('#story .st').textContent = INTRO[i][1]; $('#stNext').textContent = i === INTRO.length - 1 ? '광장으로' : '다음';
     $('#story .sd').innerHTML = INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join(''); };
   $('#stNext').onclick = () => { if (++i >= INTRO.length) go(); else draw(); }; $('#stSkip').onclick = go;
   closeOv('#start'); draw(); openOv('#story');
 }
 let miniStop = null;
+/* 미니게임 시작 전 안내: story = 상황, how = 하는 법(줄 단위), win = 통과 조건, lose = 실패 조건 */
+const T2 = (pc, mo) => TOUCH ? mo : pc;
+const MINI_HELP = {
+  kimbap: { story:'점심 손님이 몰려 김밥집 주인 손이 모자랍니다. 주문대로 김밥을 말아 주세요.',
+    how:['화면 가운데에 재료가 하나씩 차례로 나타납니다.', '‘순서대로!’가 뜨면 아래 재료 버튼을 본 순서 그대로 누르세요.', '한 번이라도 틀리면 그 줄은 실패, 다음 주문으로 넘어갑니다.', '줄이 갈수록 재료 개수가 늘어납니다 (3개 → 5개).'],
+    win:'김밥 5줄 중 3줄 이상 성공' },
+  stock: { story:'한경은행 지점장이 모의투자 실력을 보여 달라고 합니다. 종잣돈은 100만원.',
+    how:['그래프가 실시간으로 오르내립니다.', '[매수]를 누르면 가진 돈 전부로 주식을 사고, 버튼이 [매도]로 바뀝니다.', '[매도]를 누르면 전부 팔아 현금으로 돌아옵니다.', '쌀 때 사고 비쌀 때 파는 걸 반복하세요.'],
+    win:'25초가 끝났을 때 평가액 115만원 이상', lose:'끝날 때 주식을 들고 있으면 그 시점 가격으로 평가합니다.' },
+  stamp: { story:'구청 직원이 ‘반값 점심’ 지원 신청서 심사를 맡겼습니다.',
+    how:['서류에 점심값과 지원 신청액이 적혀 있습니다.', '신청액이 점심값의 <b>정확히 절반</b>이면 [승인], 아니면 [반려].', '맞히면 +1점, 틀리면 −1점. 바로 다음 서류가 나옵니다.'],
+    win:'30초 안에 8점 이상' },
+  board: { story:'벤치 할아버지가 보드게임 ‘골목 한 바퀴’를 한 판 청합니다.',
+    how:['[주사위 굴리기]를 누르면 주사위 두 개가 나옵니다.', '두 눈 중 하나를 골라 그만큼 칸을 이동합니다. 도착할 칸과 점수가 버튼에 미리 보입니다.', '가게 칸(파랑)은 점수를 얻고, 소문 칸(빨강)은 점수를 잃습니다.'],
+    win:'8턴 안에 취재 점수 16점 이상' },
+  jump: { story:'신문 조각이 학교 옥상 깃대에 걸렸습니다. 벽 발판을 밟고 올라가세요.',
+    how:[T2('<b>← →</b> 키(또는 A·D)를 꾹 누르면 힘이 모이고, 떼는 순간 그 방향으로 뜁니다.', '그림의 <b>왼쪽 절반</b>이나 <b>오른쪽 절반</b>을 꾹 누르면 힘이 모이고, 손을 떼는 순간 그 방향으로 뜁니다.'), '오래 누를수록 높고 멀리 뜁니다. 머리 위 게이지가 빨개지면 최대.', '공중에서는 방향을 바꿀 수 없고, 발판을 놓치면 아래로 떨어집니다.'],
+    win:'90초 안에 맨 위 옥상에 착지' },
+  bird: { story:'황금새가 신문 조각을 물고 거대 대머리독수리 떼 사이로 달아났습니다.',
+    how:[T2('<b>마우스</b>를 움직이거나 <b>방향키·WASD</b>로 잠자리채를 움직입니다.', '그림 아래 <b>조이스틱</b>을 끌어 잠자리채를 움직입니다. 그림을 탭해도 그쪽으로 갑니다.'), '잠자리채를 노란 황금새에 갖다 대면 한 번 잡은 것입니다. 잡으면 새가 다른 곳으로 도망갑니다.', '검은 독수리에 닿으면 목숨이 하나 줄어듭니다. 독수리는 피하세요.'],
+    win:'40초 안에 황금새 5번 잡기', lose:'독수리에 3번 부딪히면 실패' },
+  run: { story:'아이의 저금통 동전이 골목으로 굴러갔습니다. 달리면서 주워 주세요.',
+    how:['캐릭터는 저절로 오른쪽으로 달립니다.', T2('<b>Space</b>나 <b>↑</b> 키(또는 그림 클릭)로 점프합니다.', '<b>그림을 탭</b>하면 점프합니다.'), '공중에서 한 번 더 점프할 수 있습니다 (2단 점프).', '주황색 고깔에 걸리면 동전 3개를 흘립니다.'],
+    win:'30초 동안 동전 30개 이상' },
+  fish: { story:'분수에 빠진 신문 조각을 낚싯대로 건져야 합니다.',
+    how:['빨간 찌가 막대 위를 좌우로 오갑니다.', T2('찌가 <b>초록 구간</b> 안에 있을 때 [낚아채기] 버튼이나 <b>Space</b>를 누르세요.', '찌가 <b>초록 구간</b> 안에 있을 때 [낚아채기] 버튼을 누르세요.'), '던질수록 찌가 빨라지고 초록 구간이 좁아집니다.'],
+    win:'5번 던져 3번 이상 성공' },
+  mole: { story:'두더지 떼가 신문 조각을 굴로 끌고 갔습니다.',
+    how:[T2('구멍에서 올라오는 <b>두더지</b>를 클릭하면 +1점.', '구멍에서 올라오는 <b>두더지</b>를 탭하면 +1점.'), '<b>고슴도치</b> 🦔를 누르면 −2점.', '시간이 갈수록 빨리 나왔다 들어갑니다.'],
+    win:'25초 안에 15점 이상' },
+  shell: { story:'야바위꾼이 신문 조각을 걸고 내기를 제안합니다.',
+    how:['처음에 조각이 어느 컵에 들어가는지 보여 줍니다.', '컵이 섞이는 동안 눈으로 끝까지 따라가세요.', '‘자, 어느 컵?’이 뜨면 조각이 든 컵을 누르세요.', '판이 갈수록 섞는 속도가 빨라집니다.'],
+    win:'3판 중 2판 맞히기' },
+  omok: { story:'바둑 두는 할머니가 오목 한 판을 이기면 조각을 주겠답니다.',
+    how:['당신이 흑돌로 먼저 둡니다.', '판의 <b>선이 만나는 점</b>을 누르면 돌이 놓이고, 할머니(백)가 이어서 둡니다.', '가로·세로·대각선 중 한 줄로 다섯 알을 먼저 이으면 이깁니다.'],
+    win:'할머니를 이기기', lose:'할머니가 먼저 다섯 알을 잇거나 판이 꽉 차면 실패' },
+  diff: { story:'형사가 광장 사진 두 장을 내밀었습니다. 누군가 사진을 조작했답니다.',
+    how:['두 사진에서 서로 다른 곳을 찾아 누르세요. 어느 쪽 사진을 눌러도 됩니다.', '찾은 곳에는 초록 동그라미가 표시됩니다.', '엉뚱한 곳을 누르면 3초가 깎입니다.'],
+    win:'45초 안에 다른 곳 5군데 모두 찾기' }
+};
 function openMini(key, onWin) {
-  const m = MINI[key], body = $('#miniBody'), btns = $('#miniBtns');
-  $('#miniTitle').textContent = m.title; $('#miniDesc').textContent = m.desc;
+  const m = MINI[key], h = MINI_HELP[key], body = $('#miniBody'), btns = $('#miniBtns');
+  $('#miniTitle').textContent = m.title;
   const stop = () => { miniStop && miniStop(); miniStop = null; };
   const quit = () => { stop(); closeOv('#mini'); };
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = fn; btns.appendChild(b); };
+  /* 시작 전 안내 — [시작하기]를 눌러야 타이머·횟수가 시작된다 */
+  const intro = () => {
+    stop(); $('#miniDesc').textContent = h.story; $('#miniDesc').hidden = false; btns.innerHTML = '';
+    body.innerHTML = `<div class="mintro">
+      <div class="mi"><b class="h">하는 법</b><ul>${h.how.map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="mi win"><b class="h">통과 조건</b><p>${h.win}</p>${h.lose ? `<div class="lose">${h.lose}</div>` : ''}</div></div>`;
+    const kd = e => { const k = kk(e); if ((k === 'enter' || k === ' ') && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); round(); } };
+    addEventListener('keydown', kd, true); miniStop = () => removeEventListener('keydown', kd, true);
+    mk('그만두기', 'ghost', quit); mk(TOUCH ? '확인, 시작하기' : '확인, 시작하기 (Enter)', '', round);
+  };
   const round = () => {
-    stop(); body.innerHTML = ''; btns.innerHTML = ''; mk('그만두기', 'ghost', quit);
+    stop(); $('#miniDesc').hidden = true; body.innerHTML = ''; btns.innerHTML = ''; mk('그만두기', 'ghost', quit);
     miniStop = m.run(body, (win, text) => {
       btns.innerHTML = '';
       const r = document.createElement('div'); r.className = 'mres' + (win ? ' win' : ''); r.textContent = (win ? '통과! ' : '아쉽다. ') + text; body.appendChild(r);
       if (win) mk('신문 조각 받기', '', () => { quit(); onWin(); });
-      else { mk('그만두기', 'ghost', quit); mk('다시 도전', '', round); }
+      else { mk('규칙 다시 보기', 'ghost', intro); mk('그만두기', 'ghost', quit); mk('다시 도전', '', round); }
     });
   };
-  round(); openOv('#mini');
+  intro(); openOv('#mini');
 }
 
 /* 퍼즐 */
@@ -1029,12 +1144,8 @@ canvas.addEventListener('pointerdown', e => { if (busy()) return;
   const p = new THREE.Vector3(); if (ray.ray.intersectPlane(groundPlane, p)) moveTarget = p; });
 
 /* 터치 조이스틱 */
-const joy = { x:0, y:0 }, joyEl = $('#joy'), knob = joyEl.firstElementChild;
-const joyMove = e => { const r = joyEl.getBoundingClientRect(); let x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2; const d = Math.hypot(x, y), m = 38; if (d > m) { x = x/d*m; y = y/d*m; }
-  knob.style.transform = `translate(${x}px,${y}px)`; joy.x = Math.abs(x) < 6 ? 0 : x/m; joy.y = Math.abs(y) < 6 ? 0 : y/m; moveTarget = null; };
-const joyEnd = () => { joy.x = joy.y = 0; knob.style.transform = ''; };
-joyEl.onpointerdown = e => { joyEl.setPointerCapture(e.pointerId); joyMove(e); }; joyEl.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') joyMove(e); };
-joyEl.onpointerup = joyEl.onpointercancel = joyEnd;
+const joy = { x:0, y:0 };
+makeJoy($('#joy'), joy, () => { moveTarget = null; });
 let nearNpc = null;
 function interact() {
   if (!nearNpc) return; const n = nearNpc, r = n.talk();
@@ -1071,7 +1182,7 @@ function tick() {
     if (d < best) { best = d; nearNpc = n; }
     n.ch.position.y = Math.abs(Math.sin(t * 2 + n.ch.userData.phase)) * 0.04; n.mark.position.y = 2.95 + Math.sin(t * 4) * 0.08; });
   const pr = $('#prompt');
-  if (nearNpc && !busy()) { pr.textContent = `E  ${nearNpc.name}와 대화`; pr.style.display = 'block'; } else pr.style.display = 'none';
+  if (nearNpc && !busy()) { pr.textContent = `${TOUCH ? '💬 ' : 'E  '}${nearNpc.name}와 대화`; pr.style.display = 'block'; } else pr.style.display = 'none';
 
   // 조각
   worldScraps.forEach(s => { if (!s.g.visible) return; s.m.rotation.y = t * 1.6; s.m.position.y = 1 + Math.sin(t * 2.5 + s.id) * 0.15; s.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
