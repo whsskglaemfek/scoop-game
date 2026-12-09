@@ -54,6 +54,20 @@
   #notes li b { display:block; font-size:12px; color:#5a6072; font-family:var(--sans); }
   #notes { padding:0; margin:0; }
   #notes .empty { color:#8a90a0; font-size:14px; }
+  /* 취재 현황 */
+  #quests { margin:0 0 16px; }
+  #quests .goal { background:var(--navy); color:#fff; border-radius:10px; padding:10px 12px; font-size:14px; font-weight:700; line-height:1.45; word-break:keep-all; margin-bottom:10px; }
+  #quests .goal b { color:var(--accent); }
+  #quests .ql { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #quests .q { display:flex; align-items:center; gap:8px; background:#f5f6f9; border-radius:8px; padding:7px 9px; font-size:13px; line-height:1.3; }
+  #quests .q i { flex:none; width:22px; height:22px; border-radius:6px; font-style:normal; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  #quests .q small { display:block; color:#8a90a0; font-size:11.5px; }
+  #quests .q.new i { background:#f5c542; color:#1b1d22; }
+  #quests .q.todo i { background:#58b7e8; color:#fff; }
+  #quests .q.done { opacity:.55; } #quests .q.done i { background:#4cab57; color:#fff; }
+  #quests .legend { font-size:12px; color:#5a6072; margin-top:8px; }
+  #notesOv h3 { font-size:14px; margin:0 0 8px; color:#5a6072; }
+  @media (max-width:560px) { #quests .ql { grid-template-columns:1fr; } }
 
   #opts button { display:block; width:100%; text-align:left; background:#f5f6f9; border:2px solid transparent; border-radius:10px; padding:12px 14px;
                  margin-bottom:8px; font-size:15px; font-family:var(--serif); font-weight:700; line-height:1.4; word-break:keep-all; }
@@ -231,6 +245,7 @@
   <p class="desc">바람에 찢겨 흩어진 오늘자 1면.<br>조각을 되찾고, 소문 속에서 진짜 뉴스를 가려내세요.</p>
   <div id="loading"><div class="lbar"><i></i></div><span>광장을 불러오는 중…</span></div>
   <div id="menu" hidden>
+    <button class="btn big" id="btnCont" hidden>이어하기</button>
     <button class="btn big" id="btnStart">시작하기</button>
     <button class="btn ghost big" id="btnHow" style="margin-top:14px">게임 방법</button>
   </div>
@@ -239,6 +254,8 @@
 <div class="overlay" id="notesOv"><div class="panel">
   <h2>취재 수첩</h2>
   <p class="desc">들은 말과 주운 조각이 기록됩니다. 어느 쪽이 사실인지는 직접 판단하세요.</p>
+  <div id="quests"></div>
+  <h3>들은 말 · 주운 조각</h3>
   <ul id="notes"></ul>
   <div class="row"><button class="btn ghost" data-close>닫기</button></div>
 </div></div>
@@ -377,9 +394,46 @@ const busy = () => !S.started || ui.dlg || document.querySelector('.overlay.show
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
 function note(who, text, scrap) {
   if (S.notes.some(n => n.who === who && n.text === text)) return;
-  S.notes.push({ who, text, scrap });
+  S.notes.push({ who, text, scrap }); saveGame();
 }
-function renderNotes() {
+
+/* 퀘스트: 주민 id → [조각 번호, 미니게임] */
+const QUEST = { chef:[1,'kimbap'], banker:[2,'stock'], officer:[3,'stamp'], grandpa:[4,'board'], climber:[5,'jump'], hunter:[6,'bird'],
+  kid:[7,'run'], angler:[8,'fish'], keeper:[9,'mole'], hustler:[10,'shell'], granny:[11,'omok'], detective:[12,'diff'] };
+/* 주민 상태: new = 아직 말 안 함, todo = 말은 했는데 조각 아직, done = 조각 받음, none = 표시 없음 */
+function npcState(id) {
+  if (QUEST[id]) return S.scraps.has(QUEST[id][0]) ? 'done' : S.talked.has(id) ? 'todo' : 'new';
+  if (id === 'editor') return !S.talked.has(id) || (S.scraps.size >= NEED && !S.done) ? 'new' : 'none';
+  return S.talked.has(id) ? 'none' : 'new';
+}
+function nextGoal() {
+  if (!S.talked.has('kiosk')) return '먼저 <b>가판대 주인</b>에게 말을 걸어 무슨 일인지 들어 보자.';
+  const n = S.scraps.size;
+  if (n >= TOTAL) return '조각을 전부 모았다! <b>편집국 책상의 데스크</b>에게 가서 1면을 맞추자.';
+  if (n >= NEED) return `${n}장이면 1면을 맞출 수 있다. <b>편집국 책상의 데스크</b>에게 가거나, 더 모아서 보너스를 받자 (1장당 +20점).`;
+  const todo = Object.keys(QUEST).filter(id => npcState(id) === 'todo').length;
+  return `조각 <b>${NEED - n}장</b> 더 모으면 1면을 맞출 수 있다.` + (todo ? ` 내기에서 진 주민이 <b>${todo}명</b> 있다. 다시 도전해 보자.` : ' 머리 위에 <b>!</b> 표시가 있는 주민을 찾아가자.');
+}
+function renderQuests() {
+  const name = id => npcs.find(n => n.id === id).name, IC = { new:'!', todo:'?', done:'✓' }, TX = { new:'아직 안 만남', todo:'조각 아직 · 다시 도전', done:'조각 받음' };
+  const order = { todo:0, new:1, done:2 }, ids = Object.keys(QUEST).sort((a, b) => order[npcState(a)] - order[npcState(b)]);
+  const done = ids.filter(id => npcState(id) === 'done').length;
+  $('#quests').innerHTML = `<div class="goal">${nextGoal()}</div>
+    <h3>취재 현황 · 내기 ${done}/${ids.length}</h3>
+    <div class="ql">${ids.map(id => { const st = npcState(id); return `<div class="q ${st}"><i>${IC[st]}</i><div>${name(id)}<small>${MINI_NAME[QUEST[id][1]]} · ${TX[st]}</small></div></div>`; }).join('')}</div>
+    <div class="legend">광장에서도 주민 머리 위에 같은 표시가 떠 있습니다. <b>!</b> 새 이야기 · <b>?</b> 조각 아직 · <b>✓</b> 완료</div>`;
+}
+
+/* 진행 저장 (이 브라우저에만) */
+const SAVE_KEY = 'hk-scoop-save-v1', NOSAVE = new URLSearchParams(location.search).has('shot');
+function saveGame() {
+  if (!S.started || S.done || NOSAVE) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:1, scraps:[...S.scraps], notes:S.notes, talked:[...S.talked], guess:S.guess, guessAt:S.guessAt,
+    ms:performance.now() - S.t0, x:player.position.x, z:player.position.z })); } catch (e) {}
+}
+function loadSave() { if (NOSAVE) return null; try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function renderNotes() { renderQuests();
   $('#notes').innerHTML = S.notes.length ? S.notes.map(n => `<li class="${n.scrap?'scrap':''}"><b>${n.who}</b>${n.text}</li>`).join('')
     : '<div class="empty">아직 기록이 없습니다. 주민들에게 말을 걸어 보세요.</div>';
 }
@@ -390,7 +444,7 @@ function renderHud() {
 }
 function giveScrap(id) {
   if (S.scraps.has(id)) return;
-  S.scraps.add(id);
+  S.scraps.add(id); updateMarks();
   note(`신문 조각 ${S.scraps.size}`, `“${STORY.fragments[id]}”`, true);
   renderHud();
   toast(S.scraps.size === TOTAL ? '조각을 전부 모았다! 편집국 책상으로 가자.' : S.scraps.size === NEED ? `${NEED}장 모였다! 이제 편집국 책상에서 1면을 맞출 수 있다. 더 모으면 보너스.` :`신문 조각을 얻었다 (${S.scraps.size}/${TOTAL}) — “${STORY.fragments[id]}”`);
@@ -414,7 +468,7 @@ function openGuess(after) {
   ui.afterGuess = after || null;
   $('#opts').innerHTML = '';
   STORY.options.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o;
-    b.onclick = () => { S.guess = i; S.guessAt = S.scraps.size; closeOv('#guessOv'); renderHud(); toast('추리를 제출했다. 결과는 1면이 완성되면 공개된다.');
+    b.onclick = () => { S.guess = i; S.guessAt = S.scraps.size; closeOv('#guessOv'); renderHud(); saveGame(); toast('추리를 제출했다. 결과는 1면이 완성되면 공개된다.');
       const f = ui.afterGuess; ui.afterGuess = null; f && f(); };
     $('#opts').appendChild(b); });
   openOv('#guessOv');
@@ -888,7 +942,7 @@ function openPuzzle() {
   fitScalers(); openOv('#puzzle');
 }
 function showFinal() {
-  closeOv('#puzzle'); S.done = true;
+  closeOv('#puzzle'); S.done = true; clearSave();
   const fp = $('#finalPaper'); fp.innerHTML = ''; fp.appendChild(buildPaper());
   const ok = S.guess === STORY.answer;
   const extra = Math.max(0, S.scraps.size - NEED) * 20, bonus = (ok ? 50 + (TOTAL - S.guessAt) * 15 : 0) + extra;
@@ -1005,10 +1059,13 @@ const npcs = [];
 function npc(id, name, x, z, look, face, talk) {
   const ch = makeChar(look); ch.position.set(x, 0, z); ch.rotation.y = face; if (look.scale) ch.scale.setScalar(look.scale);
   const tag = label(name, { size:0.42 }); tag.position.y = 2.35; ch.add(tag);
-  const mark = label('!', { size:0.6, bg:'#f5c542', fg:'#1b1d22' }); mark.position.y = 2.95; ch.add(mark);
-  npcs.push({ id, name, ch, mark, talk, home:face }); solid(x, z, 0.7, 0.7);
+  const mark = new THREE.Group(); mark.position.y = 2.95; ch.add(mark);
+  const marks = { new:label('!', { size:0.6, bg:'#f5c542', fg:'#1b1d22' }), todo:label('?', { size:0.6, bg:'#58b7e8', fg:'#fff' }), done:label('✓', { size:0.45, bg:'#4cab57', fg:'#fff' }) };
+  Object.values(marks).forEach(m => mark.add(m));
+  npcs.push({ id, name, ch, mark, marks, talk, home:face }); solid(x, z, 0.7, 0.7);
 }
 const talkedTo = id => S.talked.has(id);
+function updateMarks() { npcs.forEach(n => { const st = npcState(n.id); Object.entries(n.marks).forEach(([k, m]) => m.visible = k === st); }); }
 
 npc('kiosk', '가판대 주인', -1.2, 7.2, { shirt:0x4f7d5c, hair:0x8a8a8a, pants:0x4a4a4a }, 0, () => S.scraps.size === TOTAL
   ? { lines:['다 모았구먼! 얼른 편집국 책상으로 가져가 봐.'] }
@@ -1151,7 +1208,7 @@ function interact() {
   if (!nearNpc) return; const n = nearNpc, r = n.talk();
   n.ch.rotation.y = Math.atan2(player.position.x - n.ch.position.x, player.position.z - n.ch.position.z);
   player.rotation.y = n.ch.rotation.y + Math.PI; moveTarget = null;
-  say(n.name, r.lines, () => { S.talked.add(n.id); n.mark.visible = false; r.end && r.end(); });
+  say(n.name, r.lines, () => { S.talked.add(n.id); updateMarks(); saveGame(); r.end && r.end(); });
 }
 function blocked(x, z) { const r = 0.35; if (Math.abs(x) > 21 || Math.abs(z) > 21) return true;
   return colliders.some(c => x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r); }
@@ -1194,6 +1251,22 @@ function tick() {
 
 function start() { closeOv('#start'); closeOv('#story'); S.started = true; S.t0 = performance.now(); toast('가판대 주인에게 말을 걸어 보자.'); }
 $('#btnStart').onclick = openStory; $('#btnHow').onclick = () => openOv('#howOv');
+updateMarks();
+const SAVED = loadSave();
+function resume(d) {
+  S.scraps = new Set(d.scraps); S.notes = d.notes || []; S.talked = new Set(d.talked); S.guess = d.guess; S.guessAt = d.guessAt || 0;
+  if (!blocked(d.x, d.z)) player.position.set(d.x, 0, d.z);
+  closeOv('#start'); S.started = true; S.t0 = performance.now() - (d.ms || 0); renderHud(); updateMarks();
+  toast(`이어서 취재한다. 조각 ${S.scraps.size}/${TOTAL}. 할 일은 취재 수첩에서 확인.`);
+}
+if (SAVED) {
+  $('#btnCont').hidden = false; $('#btnCont').textContent = `이어하기 (조각 ${SAVED.scraps.length}/${TOTAL})`; $('#btnCont').onclick = () => resume(SAVED);
+  $('#btnStart').textContent = '처음부터 시작'; $('#btnStart').className = 'btn ghost big'; $('#btnStart').style.marginTop = '10px';
+  $('#btnStart').onclick = () => ask(`처음부터 시작하면 저장된 진행(조각 ${SAVED.scraps.length}장)이 지워집니다.`, '처음부터', '취소', () => { clearSave(); openStory(); });
+}
+setInterval(saveGame, 5000);
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 const ready = () => setTimeout(() => { $('#loading').hidden = true; $('#menu').hidden = false; }, 900);
 document.readyState === 'complete' ? ready() : addEventListener('load', ready);
 renderHud(); tick();
